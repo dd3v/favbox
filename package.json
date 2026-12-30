@@ -9,7 +9,8 @@
     "build": "vite build",
     "test:unit": "vitest --environment jsdom --root tests/unit --disableConsoleIntercept",
     "test:integration": "vitest  --environment jsdom --root tests/integration --disableConsoleIntercept",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix"
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix",
+    "lint:check": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs"
   },
   "dependencies": {
     "@fontsource/sn-pro": "^5.2.5",
