@@ -1,0 +1,22 @@
+name: Runner test
+
+on:
+  push:
+    branches: [test/runners]
+
+jobs:
+  ping:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04
+          - ubuntu-slim
+          - ubuntu-24.04-arm
+          - windows-latest
+          - macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 2
+    steps:
+      - run: echo "Runner works"
