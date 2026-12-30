@@ -4,7 +4,8 @@
     :show="isOpen"
   >
     <Dialog
-      class="relative z-10"
+      class="relative z-30"
+      :initial-focus="cancelButtonRef"
       @close="cancel"
     >
       <TransitionChild
@@ -16,7 +17,7 @@
         leave-from="opacity-100"
         leave-to="opacity-0"
       >
-        <div class="fixed inset-0 bg-gray-500/75 transition-opacity dark:bg-black/75" />
+        <div class="fixed inset-0 bg-gray-900/35 transition-opacity dark:bg-black/65" />
       </TransitionChild>
       <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
         <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
@@ -29,21 +30,14 @@
             leave-from="opacity-100 translate-y-0 sm:scale-100"
             leave-to="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
           >
-            <DialogPanel class="relative overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all dark:bg-black sm:my-8 sm:w-full sm:max-w-lg">
+            <DialogPanel class="relative overflow-hidden rounded-2xl bg-white text-left shadow-xl ring-1 ring-black/5 transition-all dark:bg-black dark:ring-white/10 sm:my-8 sm:w-full sm:max-w-lg">
               <div class="px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
                 <div class="sm:flex sm:items-start">
                   <div class="mx-auto flex size-12 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0 sm:size-10">
-                    <svg
+                    <PhQuestion
                       class="size-6 text-red-600"
                       aria-hidden="true"
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="1em"
-                      height="1em"
-                      viewBox="0 0 26 26"
-                    ><path
-                      fill="currentColor"
-                      d="M13 0C5.925 0 0 5.08 0 11.5c0 3.03 1.359 5.748 3.5 7.781a6.7 6.7 0 0 1-1.094 1.875A16.5 16.5 0 0 1 .375 23.22A1 1 0 0 0 1 25c2.215 0 3.808-.025 5.25-.406c1.29-.342 2.399-1.058 3.531-2.063c1.03.247 2.093.469 3.219.469c7.075 0 13-5.08 13-11.5S20.075 0 13 0m0 2c6.125 0 11 4.32 11 9.5S19.125 21 13 21c-1.089 0-2.22-.188-3.25-.469a1 1 0 0 0-.938.25c-1.125 1.079-1.954 1.582-3.062 1.875c-.51.135-1.494.103-2.188.157c.14-.158.271-.242.407-.407c.786-.96 1.503-1.975 1.719-3.125a1 1 0 0 0-.344-.937C3.249 16.614 2 14.189 2 11.5C2 6.32 6.875 2 13 2m-1.906 3.906a1 1 0 0 0-.469.25l-1.5 1.407l1.344 1.468l1.187-1.125h2.406L15 8.97v1.469l-2.563 1.718A1 1 0 0 0 12 13v2h2v-1.438l2.563-1.718A1 1 0 0 0 17 11V8.594a1 1 0 0 0-.25-.656l-1.5-1.688a1 1 0 0 0-.75-.344h-3.188a1 1 0 0 0-.218 0M12 16v2h2v-2z"
-                    /></svg>
+                    />
                   </div>
                   <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left">
                     <DialogTitle
@@ -58,7 +52,6 @@
                       </p>
                     </div>
                     <label
-                      v-if="showRemember"
                       for="confirmation-remember"
                       class="mt-3 flex items-center gap-2 text-xs text-black dark:text-white"
                     >
@@ -74,7 +67,7 @@
                 </div>
               </div>
               <div
-                class="flex flex-col gap-2 bg-gray-50 px-4 py-3 dark:bg-neutral-950 sm:flex-row-reverse sm:gap-x-3 sm:gap-y-0 sm:px-6"
+                class="flex flex-col gap-2 px-4 pb-4 sm:flex-row-reverse sm:gap-y-0 sm:px-6 sm:pb-6"
               >
                 <AppButton
                   variant="red"
@@ -105,17 +98,17 @@ import { ref } from 'vue';
 import {
   Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot,
 } from '@headlessui/vue';
+import { skipDeleteConfirmation } from '@/composables/useAppSettings';
+import PhQuestion from '~icons/ph/question';
 import AppButton from './AppButton.vue';
-
-defineProps({
-  showRemember: { type: Boolean, default: false },
-});
 
 const isOpen = ref(false);
 const remember = ref(false);
+const cancelButtonRef = ref(null);
 let resolvePromise = null;
 
 const request = () => {
+  if (skipDeleteConfirmation.value) return Promise.resolve(true);
   remember.value = false;
   return new Promise((resolve) => {
     resolvePromise = resolve;
@@ -128,6 +121,7 @@ const close = () => {
 };
 
 const confirm = () => {
+  if (remember.value) skipDeleteConfirmation.value = true;
   if (resolvePromise) {
     resolvePromise(true);
   }
@@ -141,5 +135,5 @@ const cancel = () => {
   close();
 };
 
-defineExpose({ request, remember });
+defineExpose({ request });
 </script>

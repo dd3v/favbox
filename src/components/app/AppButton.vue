@@ -20,11 +20,11 @@ const props = defineProps({
   },
   ariaLabel: {
     type: String,
-    default: 'Button',
+    default: undefined,
   },
   title: {
     type: String,
-    default: 'Button',
+    default: undefined,
   },
   role: {
     type: String,
@@ -32,12 +32,14 @@ const props = defineProps({
   },
 });
 
-const buttonClasses = computed(() => {
-  const variantClasses = {
-    default: 'block rounded-sm bg-black px-3 py-2.5 text-xs font-medium text-white border border-gray-800 shadow-xs transition-all duration-200 ease-out hover:bg-gray-900 hover:border-gray-700 hover:shadow-md active:bg-black active:scale-[0.98] active:shadow-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-white dark:text-black dark:border-gray-200 dark:shadow-xs dark:hover:bg-gray-50 dark:hover:border-gray-300 dark:hover:shadow-md dark:focus:ring-blue-400 dark:focus-visible:ring-blue-400',
-    red: 'block rounded-sm bg-red-600 px-3 py-2.5 text-xs font-medium text-white border border-red-500 shadow-xs transition-all duration-200 ease-out hover:bg-red-700 hover:border-red-600 hover:shadow-md active:bg-red-800 active:scale-[0.98] active:shadow-xs focus:outline-hidden focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2',
-    gray: 'block rounded-sm bg-gray-100 px-3 py-2.5 text-xs font-medium text-gray-700 border border-gray-200 shadow-xs transition-all duration-200 ease-out hover:bg-gray-50 hover:border-gray-300 hover:shadow-md hover:text-gray-900 active:bg-gray-100 active:scale-[0.98] active:shadow-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:shadow-xs dark:hover:bg-gray-600 dark:hover:border-gray-500 dark:hover:text-white dark:hover:shadow-md dark:focus:ring-blue-400 dark:focus-visible:ring-blue-400',
-  };
-  return variantClasses[props.variant] || variantClasses.default;
-});
+const VARIANTS = {
+  default: 'bg-black text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200',
+  red: 'bg-red-600 text-white hover:bg-red-700',
+  gray: 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-black dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700 dark:hover:text-white',
+};
+
+const buttonClasses = computed(() => [
+  'block h-10 shrink-0 whitespace-nowrap rounded-xl px-4 text-ui font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 dark:focus-visible:ring-white dark:focus-visible:ring-offset-black',
+  VARIANTS[props.variant] ?? VARIANTS.default,
+]);
 </script>

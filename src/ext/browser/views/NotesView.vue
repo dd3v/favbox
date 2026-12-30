@@ -1,21 +1,25 @@
 <template>
   <div class="flex flex-col md:flex-row h-screen md:h-screen">
-    <div class="w-full md:w-1/3 gap-y-3 border-b md:border-b-0 md:border-r border-gray-300 bg-white dark:border-neutral-900 dark:bg-black">
-      <div class="relative w-full p-2">
+    <div
+      class="flex w-full shrink-0 flex-col pt-3 md:h-screen md:w-72 md:pl-4 md:pr-2 lg:w-104"
+    >
+      <div class="relative mx-4 mb-2 shrink-0 md:mx-0">
+        <PhMagnifyingGlass
+          class="pointer-events-none absolute left-3 top-3 size-4 text-gray-500 dark:text-neutral-400"
+          aria-hidden="true"
+        />
         <input
           id="title"
           v-model="searchTerm"
           type="text"
-          placeholder="Search something.."
-          class="h-9 w-full rounded-md border-gray-200 pl-7 text-xs text-gray-700 shadow-sm outline-none focus:border-gray-300 focus:ring-0 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white focus:dark:border-neutral-700"
+          placeholder="Search notes"
+          aria-label="Search notes"
+          class="h-10 w-full rounded-xl border-0 bg-gray-100 pl-9 pr-3 text-ui text-black ring-1 ring-transparent ring-inset transition-shadow placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-gray-300 focus:ring-inset dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:focus:ring-neutral-700"
         >
-        <span class="pointer-events-none absolute inset-y-0 left-1 grid w-10 place-content-center text-black dark:text-white">
-          <PhMagnifyingGlassLight />
-        </span>
       </div>
       <AppInfiniteScroll
         ref="scroll"
-        class="h-72 md:h-full overflow-y-auto"
+        class="h-72 overflow-y-auto overscroll-none scrollbar-gutter-stable md:-mr-2 md:h-auto md:min-h-0 md:flex-1 md:pr-0.5"
         @scroll:end="() => loadMoreBookmarks(bookmarks.length)"
       >
         <TransitionGroup
@@ -27,7 +31,7 @@
           leave-to-class="opacity-0"
           move-class="transition-transform duration-200 ease-out"
           tag="ul"
-          class="w-full flex flex-col cursor-pointer gap-y-2 px-2 pb-20 mt-1"
+          class="flex w-full cursor-pointer flex-col gap-y-1 px-4 pb-24 md:px-0 xl:pb-4"
           role="listbox"
         >
           <li
@@ -36,7 +40,7 @@
             role="option"
             :aria-selected="bookmark.id === currentBookmarkId"
             tabindex="0"
-            class="focus:outline-none focus-visible:ring-1 focus-visible:ring-gray-400 dark:focus-visible:ring-gray-500 rounded-md"
+            class="rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900 dark:focus-visible:ring-white"
             @click="openEditor(bookmark)"
             @keydown.enter="openEditor(bookmark)"
           >
@@ -50,29 +54,36 @@
         </TransitionGroup>
       </AppInfiniteScroll>
     </div>
-    <div class="flex flex-1 flex-col overflow-y-auto bg-white px-2 dark:bg-black h-full md:h-screen">
+    <div class="flex h-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-none scrollbar-gutter-stable pb-20 md:h-screen">
       <TextEditor
         v-if="currentBookmark"
+        :key="currentBookmark.id"
         v-model="editorNotes"
-        class="w-full"
+        :bookmark="currentBookmark"
       />
       <div
         v-else
         class="flex flex-1 flex-col items-center justify-center p-5"
       >
         <AppSpinner v-if="loading" />
-        <span
+        <AppEmpty
+          v-else-if="isEmpty && searchTerm"
+          :icon="PhMagnifyingGlass"
+          title="Nothing found"
+          description="Try another word."
+        />
+        <AppEmpty
           v-else-if="isEmpty"
-          class="text-2xl font-thin text-black dark:text-white"
-        >
-          🗂️ Your <u>local storage</u> is currently empty. Please pin bookmarks to get started.
-        </span>
-        <span
+          :icon="PhNote"
+          title="No notes yet"
+          description="Hover over a bookmark and press the note button to keep it here."
+        />
+        <AppEmpty
           v-else
-          class="text-2xl font-thin text-black dark:text-white"
-        >
-          📌 Select a bookmark to start editing.
-        </span>
+          :icon="PhNote"
+          title="Select a bookmark"
+          description="Its notes will open here."
+        />
       </div>
     </div>
   </div>
@@ -87,8 +98,10 @@ import BookmarkStorage from '@/storage/bookmark';
 import AppInfiniteScroll from '@/components/app/AppInfiniteScroll.vue';
 import PinnedCard from '@/ext/browser/components/card/PinnedCard.vue';
 import TextEditor from '@/ext/browser/components/TextEditor.vue';
+import AppEmpty from '@/components/app/AppEmpty.vue';
 import AppSpinner from '@/components/app/AppSpinner.vue';
-import PhMagnifyingGlassLight from '~icons/ph/magnifying-glass-light';
+import PhNote from '~icons/ph/note';
+import PhMagnifyingGlass from '~icons/ph/magnifying-glass';
 
 const bookmarkStorage = new BookmarkStorage();
 const scrollRef = useTemplateRef('scroll');

@@ -72,6 +72,27 @@ describe('TagHelper', () => {
     expect(extractTags(string)).toEqual(['tag_one', 'tag-two', 'tag.three', 'tag@four']);
   });
 
+  it.each([
+    [['C#']],
+    [['F#', 'dotnet']],
+    [['vue', 'C#', 'two words']],
+    [['tag_one', 'tag-two', 'tag.three', 'tag@four']],
+  ])('should read back the same tags that were saved: %j', (tags) => {
+    const string = joinTitleAndTags('Some title', tags);
+    expect(extractTitle(string)).toEqual('Some title');
+    expect(extractTags(string)).toEqual(tags);
+  });
+
+  it.each([
+    ['#php#js', ['php', 'js']],
+    ['#php#js #C# #vue', ['php', 'js', 'C#', 'vue']],
+    ['##php', ['php']],
+    ['\uFE0F#php #js', ['php', 'js']],
+    ['\uFE0F #php#js', ['php', 'js']],
+  ])('should read tags typed by hand: %j', (typed, tags) => {
+    expect(extractTags(`Test ${String.fromCodePoint(0x1f3f7)}${typed}`)).toEqual(tags);
+  });
+
   it('should trim extra spaces around tags', () => {
     const string = `  Test   ${String.fromCodePoint(0x1f3f7)}   #tag1   #tag2 `;
     expect(extractTags(string)).toEqual(['tag1', 'tag2']);

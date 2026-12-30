@@ -1,57 +1,72 @@
 <template>
   <div
-    class="flex h-9 min-h-9 w-full rounded-md border border-gray-200 bg-white px-2 py-1 shadow-sm focus-within:border-gray-300 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white focus-within:dark:border-neutral-700"
+    class="flex h-10 w-full items-center gap-x-1.5 rounded-xl bg-gray-100 px-1.5 ring-1 ring-transparent ring-inset inset-shadow-sm transition-shadow focus-within:ring-gray-300 dark:bg-neutral-900 dark:text-white dark:inset-shadow-black/35 dark:focus-within:ring-neutral-700"
   >
-    <div class="flex min-w-0 flex-1 items-center gap-x-1 overflow-x-auto">
-      <ul class="flex h-full items-center gap-x-1 whitespace-nowrap">
+    <div class="flex h-full min-w-0 flex-1 items-center gap-x-1.5 overflow-x-auto px-px scrollbar-none">
+      <ul
+        v-if="modelValue.length"
+        class="flex items-center gap-x-1.5 whitespace-nowrap"
+      >
         <li
-          v-for="(tag, tagKey) in modelValue"
-          :key="tagKey"
-          class="flex items-center"
+          v-for="tag in modelValue"
+          :key="`${tag.key}:${tag.value}`"
+          class="flex"
         >
-          <AppBadge
+          <AppTag
             closable
-            :color="getColor(tag.key)"
+            :kind="tag.key"
+            class="transition duration-200 starting:translate-y-px starting:shadow-none"
             @on-close="onClose(tag.key, tag.value)"
           >
-            <component
-              :is="getIcon(tag.key)"
-              class="mr-1 size-4"
-            />
             {{ tag.label || tag.value }}
-          </AppBadge>
+          </AppTag>
         </li>
       </ul>
-      <input
-        ref="inputRef"
-        v-model="term"
-        name="term"
-        type="text"
-        aria-label="Search"
-        autocomplete="off"
-        autocorrect="off"
-        spellcheck="false"
-        maxlength="25"
-        :placeholder="placeholder"
-        class="min-w-max flex-1 appearance-none border-0 bg-transparent px-1 py-0 text-xs placeholder:text-xs focus:outline-none focus:ring-0"
-        @keydown.enter="add"
-        @keydown.tab.prevent="add"
-        @keydown.delete="removeLast"
+      <div
+        class="flex h-7 min-w-max flex-1 items-center gap-x-1.5 pl-2"
       >
+        <component
+          :is="draft.icon"
+          v-if="!modelValue.length"
+          class="size-3.5 shrink-0"
+          :class="term ? draft.color : 'text-gray-500 dark:text-neutral-400'"
+          aria-hidden="true"
+        />
+        <input
+          ref="inputRef"
+          v-model="term"
+          name="term"
+          type="text"
+          aria-label="Search"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          :placeholder="placeholder"
+          class="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-ui text-gray-800 placeholder:text-gray-500 focus:outline-none focus:ring-0 dark:text-neutral-100 dark:placeholder:text-neutral-400"
+          @keydown.enter="add"
+          @keydown.tab.exact="addByTab"
+          @keydown.delete="removeLast"
+        >
+      </div>
     </div>
-    <div class="flex flex-shrink-0 flex-wrap items-center gap-x-1 text-xs text-gray-400 dark:text-neutral-600">
+    <AppTooltip
+      label="Quick search"
+      :keys="['alt', 'K']"
+      class="shrink-0"
+    >
       <button
-        class="m-0 inline-flex appearance-none items-center gap-x-1 border-none bg-transparent p-0"
+        type="button"
+        aria-label="Quick search"
+        aria-keyshortcuts="Alt+K"
+        class="flex size-7 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:ring-white"
         @click="handleCommandPallete"
       >
-        <kbd class="inline-flex size-6 items-center justify-center rounded-md border border-gray-200 bg-white font-mono text-lg shadow-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-          ⌥
-        </kbd>
-        <kbd class="inline-flex size-6 items-center justify-center rounded-md border border-gray-200 bg-white font-mono text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-          K
-        </kbd>
+        <PhLightning
+          class="size-4"
+          aria-hidden="true"
+        />
       </button>
-    </div>
+    </AppTooltip>
     <CommandPalette
       ref="cmd"
       @on-visibility-toggle="cmdToggle"
@@ -61,17 +76,13 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import AppBadge from '@/components/app/AppBadge.vue';
+import { computed, ref } from 'vue';
+import AppTag from '@/components/app/AppTag.vue';
+import AppTooltip from '@/components/app/AppTooltip.vue';
 import CommandPalette from '@/ext/browser/components/CommandPalette.vue';
+import { getCriterion } from '@/constants/criteria';
 
-import PhHashStraightLight from '~icons/ph/hash-straight-light';
-import PhGlobeSimpleLight from '~icons/ph/globe-simple-light';
-import PhListMagnifyingGlassLight from '~icons/ph/list-magnifying-glass-light';
-import PhFolderSimpleLight from '~icons/ph/folder-simple-light';
-import PhMagnifyingGlassLight from '~icons/ph/magnifying-glass-light';
-import MdiIdentifier from '~icons/mdi/identifier';
-import PhCalendarBlank from '~icons/ph/calendar-blank';
+import PhLightning from '~icons/ph/lightning';
 
 const props = defineProps({
   placeholder: {
@@ -89,17 +100,23 @@ const inputRef = ref(null);
 const cmd = ref(null);
 const emit = defineEmits(['update:modelValue']);
 
-const removeLast = () => {
-  if (term.value) return;
+const VALID_KEYS = ['tag', 'keyword', 'domain', 'folder', 'id'];
+
+const draft = computed(() => {
+  const [key, value] = term.value.split(':');
+  return getCriterion(value !== undefined && VALID_KEYS.includes(key) ? key : 'term');
+});
+
+const removeLast = (event) => {
+  if (term.value || event.isComposing) return;
   emit('update:modelValue', props.modelValue.slice(0, -1));
 };
 
-const add = () => {
-  if (!term.value) return;
+const add = (event) => {
+  if (!term.value || event.isComposing) return;
   const [key, value] = term.value.split(':');
-  const validKeys = ['tag', 'keyword', 'domain', 'folder', 'id'];
 
-  if (validKeys.includes(key) && value) {
+  if (VALID_KEYS.includes(key) && value) {
     emit('update:modelValue', [...props.modelValue, { key, value }]);
   } else {
     const updatedValue = props.modelValue.filter((item) => item.key !== 'term');
@@ -109,35 +126,11 @@ const add = () => {
   term.value = '';
 };
 
-const iconMap = {
-  folder: PhFolderSimpleLight,
-  keyword: PhListMagnifyingGlassLight,
-  tag: PhHashStraightLight,
-  domain: PhGlobeSimpleLight,
-  id: MdiIdentifier,
-  dateAdded: PhCalendarBlank,
-  default: PhMagnifyingGlassLight,
+const addByTab = (event) => {
+  if (!term.value) return;
+  event.preventDefault();
+  add(event);
 };
-
-const getIcon = (key) => iconMap[key] || iconMap.default;
-function getColor(key) {
-  switch (key) {
-    case 'dateAdded':
-      return 'cyan';
-    case 'folder':
-      return 'purple';
-    case 'keyword':
-      return 'green';
-    case 'tag':
-      return 'gray';
-    case 'domain':
-      return 'yellow';
-    case 'id':
-      return 'indigo';
-    default:
-      return 'pink';
-  }
-}
 
 const focus = () => { inputRef.value.focus(); };
 const handleCommandPallete = () => { cmd.value.toggle(); };

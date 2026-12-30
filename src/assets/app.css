@@ -20,28 +20,38 @@
 
 @theme {
   --font-sans: "SN Pro", sans-serif; 
-  --color-soft-50: oklch(0.999 0.001 0);
-  --color-soft-100: oklch(0.995 0.002 0);
-  --color-soft-200: oklch(0.99 0.003 0);
-  --color-soft-300: oklch(0.98 0.004 0);
-  --color-soft-400: oklch(0.95 0.005 0);
-  --color-soft-500: oklch(0.9 0.006 0);
-  --color-soft-600: oklch(0.85 0.007 0);
-  --color-soft-700: oklch(0.8 0.008 0);
-  --color-soft-800: oklch(0.75 0.009 0);
-  --color-soft-900: oklch(0.7 0.01 0);
+  --text-ui: 0.8125rem;
+  --breakpoint-3xl: 120rem;
 
   --color-gray-50: oklch(0.985 0 0);
   --color-gray-100: oklch(0.967 0.001 286.375);
   --color-gray-200: oklch(0.92 0.004 286.32);
   --color-gray-300: oklch(0.871 0.006 286.286);
   --color-gray-400: oklch(0.705 0.015 286.067);
-  --color-gray-500: oklch(0.552 0.016 285.938);
+  --color-gray-500: oklch(0.53 0.016 285.938);
   --color-gray-600: oklch(0.442 0.017 285.786);
   --color-gray-700: oklch(0.37 0.013 285.805);
   --color-gray-800: oklch(0.274 0.006 286.033);
   --color-gray-900: oklch(0.21 0.006 285.885);
   --color-gray-950: oklch(0.141 0.005 285.823);
+
+  --color-criterion-tag: oklch(0.42 0.09 265);
+  --color-criterion-domain: oklch(0.42 0.09 48);
+  --color-criterion-keyword: oklch(0.42 0.09 160);
+  --color-criterion-folder: oklch(0.42 0.09 312);
+  --color-criterion-date: oklch(0.42 0.09 215);
+  --color-criterion-id: oklch(0.42 0.09 105);
+  --color-criterion-text: oklch(0.42 0.09 8);
+}
+
+.dark {
+  --color-criterion-tag: oklch(0.86 0.06 265);
+  --color-criterion-domain: oklch(0.86 0.06 48);
+  --color-criterion-keyword: oklch(0.86 0.06 160);
+  --color-criterion-folder: oklch(0.86 0.06 312);
+  --color-criterion-date: oklch(0.86 0.06 215);
+  --color-criterion-id: oklch(0.86 0.06 105);
+  --color-criterion-text: oklch(0.86 0.06 8);
 }
 
 
@@ -49,7 +59,7 @@
 
   :root {
     --scrollbar-thumb: rgba(0, 0, 0, 0.2);
-    --scrollbar-thumb-hover: rgba(0, 0, 0, 0.2);
+    --scrollbar-thumb-hover: rgba(0, 0, 0, 0.35);
   }
 
   .dark {
@@ -58,8 +68,8 @@
   }
 
   ::-webkit-scrollbar {
-    width: 1px;
-    height: 1px;
+    width: 6px;
+    height: 6px;
   }
 
   ::-webkit-scrollbar-track {
@@ -67,14 +77,16 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 2px;
+    background: var(--scrollbar-thumb) content-box;
+    border: 1px solid transparent;
+    border-radius: 3px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
+    background-color: var(--scrollbar-thumb-hover);
   }
 }
+
 @supports(animation-timeline: view()) {
   @keyframes fade-in-on-enter--fade-out-on-exit {
     entry 0% {
@@ -104,80 +116,203 @@
   }
 }
 
-.vue3-treeselect__single-value {
-  @apply!text-black dark: !text-white;
+.vue3-treeselect .vue3-treeselect__control,
+.vue3-treeselect.vue3-treeselect--focused .vue3-treeselect__control,
+.vue3-treeselect.vue3-treeselect--open .vue3-treeselect__control {
+  @apply h-9 cursor-pointer rounded-lg border border-gray-300 bg-white p-0 pr-2 text-ui shadow-xs transition-colors dark:border-neutral-700 dark:bg-neutral-900;
 }
 
-.vue3-treeselect:not(.vue3-treeselect--disabled):not(.vue3-treeselect--focused) .vue3-treeselect__control:hover {
-  @apply !border-gray-200 dark:!border-neutral-700;
+.vue3-treeselect.vue3-treeselect--focused .vue3-treeselect__control,
+.vue3-treeselect.vue3-treeselect--open .vue3-treeselect__control {
+  @apply border-gray-400 dark:border-neutral-500;
 }
 
-.vue3-treeselect__control {
-  @apply w-full !border-gray-200 !text-xs !text-black !shadow-sm !outline-none focus:!border-gray-300 focus:!ring-0 dark:!border-neutral-800 dark:!bg-neutral-900 dark:!text-white dark:focus:!border-neutral-700;
+.vue3-treeselect .vue3-treeselect__single-value,
+.vue3-treeselect .vue3-treeselect__input-container {
+  @apply h-8.5 pl-9 pr-2 leading-8.5 text-black dark:text-white;
 }
 
-.vue3-treeselect__input {
-  @apply !text-xs !text-black dark:!text-white;
+.vue3-treeselect.vue3-treeselect--open .vue3-treeselect__single-value {
+  @apply text-gray-500 dark:text-neutral-400;
 }
 
-.vue3-treeselect__input:focus {
-  @apply !ring-0 !outline-none !shadow-none !text-xs;
+.vue3-treeselect .vue3-treeselect__input,
+.vue3-treeselect .vue3-treeselect__input:focus {
+  @apply block h-8.5 border-0 bg-transparent p-0 text-ui leading-8.5 text-inherit shadow-none ring-0 outline-none;
+}
+
+.vue3-treeselect .vue3-treeselect__control-arrow,
+.vue3-treeselect .vue3-treeselect__option-arrow {
+  @apply size-3 bg-current text-gray-500;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='m213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.vue3-treeselect .vue3-treeselect__control-arrow path,
+.vue3-treeselect .vue3-treeselect__option-arrow path {
+  @apply hidden;
+}
+
+.vue3-treeselect.vue3-treeselect--open-below .vue3-treeselect__menu-container {
+  @apply pb-3;
+}
+
+.vue3-treeselect .vue3-treeselect__menu {
+  @apply relative my-1 rounded-xl border-0 bg-white p-1.5 text-ui text-gray-700 shadow-xl ring-1 ring-black/5 dark:bg-neutral-900 dark:text-neutral-300 dark:ring-white/10;
+}
+
+.vue3-treeselect .vue3-treeselect__option {
+  @apply h-8 rounded-lg;
+}
+
+.vue3-treeselect .vue3-treeselect__label {
+  @apply pl-0.5 pr-1 leading-8;
+}
+
+.vue3-treeselect .vue3-treeselect__option--highlight {
+  @apply bg-gray-100 dark:bg-neutral-800;
+}
+
+.vue3-treeselect.vue3-treeselect--single .vue3-treeselect__option--selected {
+  @apply bg-gray-200/60 font-normal text-black dark:bg-neutral-800 dark:text-white;
+}
+
+.vue3-treeselect .vue3-treeselect__tip {
+  @apply h-8 leading-8;
 }
 
 .vue3-treeselect__menu {
-  @apply !bg-white !shadow-sm !text-xs !border-t-0 !border-solid !border-gray-200 dark:!border-neutral-700 !ring-0 focus:!outline-none dark:!bg-neutral-900 dark:!text-white;
+  &::-webkit-scrollbar {
+    width: 12px;
+  }
+
+  &::-webkit-scrollbar-track {
+    margin-block: 10px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-width: 4px;
+    border-radius: 6px;
+  }
 }
 
-.vue3-treeselect .vue3-treeselect__list div {
-  @apply !leading-[2.5] !py-0 !my-0;
-}
-
-.vue3-treeselect__option--highlight {
-  @apply !bg-gray-100 dark:!bg-neutral-800;
-}
-
-.vue3-treeselect__option vue3-treeselect__option--highlight {
-  @apply !bg-gray-100 dark:!bg-neutral-800;
-}
-
-.vue3-treeselect--open .vue3-treeselect__control {
-  @apply dark:!border-neutral-700;
-}
-
-.vue3-treeselect--single .vue3-treeselect__option--selected {
-  @apply !bg-gray-100 dark:!bg-neutral-800;
-}
-
-.vue3-treeselect--focused:not(.vue3-treeselect--open) .vue3-treeselect__control {
-  @apply !border-gray-200 dark:!border-neutral-700 !shadow-none;
-}
-
-.vue3-treeselect__single-value {
-  @apply !text-black dark:!text-white;
-}
-
-:root .dp__theme_light {
+:root .dp__theme_light,
+:root .dp__theme_dark {
   --dp-background-color: #fff;
-  --dp-text-color: var(--color-gray-900);
+  --dp-text-color: var(--color-gray-700);
   --dp-hover-color: var(--color-gray-100);
-  --dp-hover-text-color: var(--color-gray-900);
-  --dp-primary-color: var(--color-gray-600);
-  --dp-primary-text-color: #fff;
-  --dp-border-color: var(--color-gray-200);
-  --dp-menu-border-color: var(--color-gray-200);
-  --dp-font-family: "SN Pro", sans-serif;
-  --dp-font-size: 0.75rem;
+  --dp-hover-text-color: #000;
+  --dp-hover-icon-color: #000;
+  --dp-icon-color: var(--color-gray-500);
+  --dp-secondary-color: var(--color-gray-400);
+  --dp-primary-color: var(--color-gray-300);
+  --dp-primary-text-color: #000;
+  --dp-range-between-dates-background-color: var(--color-gray-200);
+  --dp-range-between-dates-text-color: #000;
+  --dp-range-between-border-color: transparent;
+  --dp-border-color: transparent;
+  --dp-menu-border-color: transparent;
+  --dp-font-family: var(--font-sans);
+  --dp-font-size: var(--text-ui);
+  --dp-border-radius: var(--radius-lg);
+  --dp-cell-border-radius: var(--radius-lg);
+  --dp-cell-size: 2rem;
+  --dp-cell-padding: 0;
+  --dp-row-margin: 2px 0;
+  --dp-menu-padding: 0;
+  --dp-menu-min-width: 15rem;
+  --dp-month-year-row-height: 2rem;
+  --dp-month-year-row-button-size: 2rem;
+  --dp-button-icon-height: 1rem;
+  --dp-scroll-bar-background: transparent;
+  --dp-scroll-bar-color: var(--scrollbar-thumb);
 }
 
 :root .dp__theme_dark {
-  --dp-background-color: var(--color-gray-950);
-  --dp-text-color: var(--color-gray-100);
-  --dp-hover-color: var(--color-gray-800);
-  --dp-hover-text-color: var(--color-gray-100);
-  --dp-primary-color: var(--color-gray-400);
-  --dp-primary-text-color: var(--color-gray-900);
-  --dp-border-color: var(--color-gray-700);
-  --dp-menu-border-color: var(--color-gray-700);
-  --dp-font-family: "SN Pro", sans-serif;
-  --dp-font-size: 0.75rem;
+  --dp-background-color: var(--color-neutral-900);
+  --dp-text-color: var(--color-neutral-300);
+  --dp-hover-color: var(--color-neutral-800);
+  --dp-hover-text-color: #fff;
+  --dp-hover-icon-color: #fff;
+  --dp-icon-color: var(--color-neutral-400);
+  --dp-secondary-color: var(--color-neutral-600);
+  --dp-primary-color: var(--color-neutral-600);
+  --dp-primary-text-color: #fff;
+  --dp-range-between-dates-background-color: var(--color-neutral-800);
+  --dp-range-between-dates-text-color: #fff;
+}
+
+.dp__calendar_header {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--dp-icon-color);
+}
+
+.dp__calendar_header_separator {
+  display: none;
+}
+
+.dp__calendar_header_item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dp__cell_inner {
+  width: 100%;
+}
+
+.dp__calendar_item {
+  flex: 1 1 0;
+}
+
+.dp__inner_nav {
+  border-radius: var(--radius-lg);
+}
+
+.dp__month_year_select {
+  font-weight: 600;
+}
+
+.dp__main :focus {
+  outline: none;
+}
+
+.dp__main :focus-visible {
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 2px currentcolor;
+}
+
+.dp__today {
+  border-color: transparent;
+
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentcolor;
+  }
+}
+
+.v-popper--theme-tooltip .v-popper__inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--color-gray-900);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.v-popper--theme-tooltip .v-popper__arrow-container {
+  display: none;
+}
+
+.dark .v-popper--theme-tooltip .v-popper__inner {
+  background: var(--color-neutral-700);
 }

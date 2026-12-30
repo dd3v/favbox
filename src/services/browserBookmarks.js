@@ -63,6 +63,25 @@ export async function getFolderTree() {
 }
 
 /**
+ * Returns the ids of the folder and all nested folders.
+ * @param {Array<{id: string, children?: Array}>} tree
+ * @param {string} id
+ * @returns {Array<string>}
+ */
+export function getFolderIds(tree, id) {
+  const collect = (folder) => [folder.id, ...(folder.children ?? []).flatMap(collect)];
+  const find = (folders) => {
+    for (const folder of folders) {
+      const found = folder.id === id ? folder : find(folder.children ?? []);
+      if (found) return found;
+    }
+    return null;
+  };
+  const folder = find(tree);
+  return folder ? collect(folder) : [id];
+}
+
+/**
  * Retrieves all browser bookmarks.
  * @yields {browser.bookmarks.BookmarkTreeNode}
  */

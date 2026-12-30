@@ -1,57 +1,54 @@
 <template>
-  <Transition
-    appear
-    enter-active-class="transition-opacity duration-200 ease-out"
-    enter-from-class="opacity-0"
-    enter-to-class="opacity-100"
+  <component
+    :is="displayComponent"
+    :bookmark="bookmark"
+    @pointerenter.once="reached = true"
+    @focusin.once="reached = true"
   >
-    <component
-      :is="displayComponent"
-      :key="bookmark.id"
-      :bookmark="bookmark"
+    <template
+      v-if="reached"
+      #actions
     >
-      <template #actions>
-        <div class="absolute right-2 top-0 transition-opacity duration-300 ease-out group-hover:opacity-100">
-          <div class="flex gap-x-2">
-            <button
-              v-tooltip.bottom-start="{ content: 'Delete'}"
-              class="-translate-y-8 rounded-md bg-red-500 p-1.5 text-white opacity-100 shadow-md transition-transform delay-100 duration-150 ease-out group-hover:translate-y-2 group-hover:opacity-100"
-              @click="$emit('onRemove', bookmark)"
-            >
-              <CarbonTrashCan class="size-4" />
-            </button>
-            <button
-              v-tooltip.bottom-start="{ content: 'Add to Notes'}"
-              class="-translate-y-8 rounded-md p-1.5  text-white opacity-100 shadow-md transition-transform delay-100 duration-500 ease-out group-hover:translate-y-2 group-hover:opacity-100"
-              :class="[
-                bookmark.pinned === 0 ? 'bg-black' : 'bg-purple-500 '
-              ]"
-              @click="$emit('onPin', bookmark)"
-            >
-              <ClarityClipboardOutlineBadged class="size-4" />
-            </button>
-            <button
-              v-tooltip.bottom-start="{ content: 'Update bookmark'}"
-              class="-translate-y-8  rounded-md bg-black p-1.5 text-white opacity-100 shadow-md transition-transform delay-100 duration-1000 ease-out group-hover:translate-y-2 group-hover:opacity-100"
-              @click="$emit('onEdit', bookmark)"
-            >
-              <CarbonEdit class="size-4" />
-            </button>
-          </div>
+      <div class="absolute right-2 top-0 z-10">
+        <div class="flex gap-x-1.5">
+          <CardAction
+            danger
+            :icon="PhTrashSimple"
+            label="Delete"
+            class="-translate-y-12 starting:group-hover:-translate-y-12 duration-150"
+            :class="shownClass"
+            @click="$emit('onRemove', bookmark)"
+          />
+          <CardAction
+            :active="bookmark.pinned !== 0"
+            :icon="PhNotePencil"
+            :label="bookmark.pinned ? 'Remove from Notes' : 'Add to Notes'"
+            class="-translate-y-12 starting:group-hover:-translate-y-12 duration-500"
+            :class="shownClass"
+            @click="$emit('onPin', bookmark)"
+          />
+          <CardAction
+            :icon="PhPencilSimple"
+            label="Update bookmark"
+            class="-translate-y-12 starting:group-hover:-translate-y-12 duration-1000"
+            :class="shownClass"
+            @click="$emit('onEdit', bookmark)"
+          />
         </div>
-      </template>
-    </component>
-  </Transition>
+      </div>
+    </template>
+  </component>
 </template>
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import CardAction from '@/ext/browser/components/card/CardAction.vue';
 import CardView from '@/ext/browser/components/card/type/CardView.vue';
 import ListView from '@/ext/browser/components/card/type/ListView.vue';
 import MasonryView from '@/ext/browser/components/card/type/MasonryView.vue';
 
-import CarbonTrashCan from '~icons/carbon/trash-can';
-import ClarityClipboardOutlineBadged from '~icons/clarity/clipboard-outline-badged';
-import CarbonEdit from '~icons/carbon/edit';
+import PhTrashSimple from '~icons/ph/trash-simple';
+import PhNotePencil from '~icons/ph/note-pencil';
+import PhPencilSimple from '~icons/ph/pencil-simple';
 
 const props = defineProps({
   bookmark: {
@@ -65,7 +62,13 @@ const props = defineProps({
     default: 'masonry',
   },
 });
-defineEmits(['onRemove', 'onEdit', 'onPin', 'onScreenshot']);
+defineEmits(['onRemove', 'onEdit', 'onPin']);
+
+const reached = ref(false);
+
+const shownClass = computed(() => (props.displayType === 'list'
+  ? 'group-hover:translate-y-4 group-has-focus-visible:translate-y-4'
+  : 'group-hover:translate-y-2 group-has-focus-visible:translate-y-2'));
 
 const displayComponent = computed({
   get: () => {

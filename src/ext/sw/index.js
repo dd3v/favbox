@@ -1,9 +1,9 @@
 import BookmarkStorage from '@/storage/bookmark';
 import AttributeStorage from '@/storage/attribute';
 import MetadataParser from '@/parser/metadata';
-import { fetchUrl } from '@/services/httpClient';
 import { extractTitle, extractTags } from '@/services/tags';
 import { getFoldersMap, getBookmarksFromNode } from '@/services/browserBookmarks';
+import { findTab, getPage } from './page';
 import sync from './sync';
 import ping from './ping';
 
@@ -62,34 +62,14 @@ browser.bookmarks.onCreated.addListener(async (id, bookmark) => {
     console.warn('bad bookmark data', bookmark);
     return;
   }
-  let response = null;
-  let activeTab = null;
-
-  const foldersMapPromise = getFoldersMap();
-
-  // fetch HTML from active tab (content script)
-  [activeTab] = await browser.tabs.query({ active: true });
   try {
-    console.warn('activeTab', activeTab);
-    console.warn('requesting html from tab', activeTab);
-    const content = await browser.tabs.sendMessage(activeTab.id, { action: 'getHTML' });
-    response = { html: content?.html, error: 0 };
-    console.warn('response from tab', response);
-  } catch (e) {
-    console.error('No tabs. It is weird. Fetching data from internet.. 🌎', e);
-    response = await fetchUrl(bookmark.url, 15000);
-  }
-
-  try {
-    if (response === null) {
-      throw new Error('No page data: response is null');
-    }
-    const foldersMap = await foldersMapPromise;
+    const [foldersMap, tab] = await Promise.all([getFoldersMap(), findTab(bookmark.url)]);
+    const response = await getPage(bookmark.url, tab);
     const entity = await (new MetadataParser(bookmark, response, foldersMap)).getFavboxBookmark();
-    if (entity.image === null && activeTab) {
+    if (entity.image === null && tab?.active) {
       try {
-        console.warn('📸 No image, take a screenshot', activeTab);
-        const screenshot = await browser.tabs.captureVisibleTab(activeTab.windowId, { format: 'jpeg', quality: 10 });
+        console.warn('📸 No image, take a screenshot', tab);
+        const screenshot = await browser.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 10 });
         entity.image = screenshot;
       } catch (e) {
         console.error('📸', e);
@@ -102,9 +82,6 @@ browser.bookmarks.onCreated.addListener(async (id, bookmark) => {
     console.log('🎉 Bookmark has been created..');
   } catch (e) {
     console.error('🎉', e, id, bookmark);
-  } finally {
-    response = null;
-    activeTab = null;
   }
   console.timeEnd(`bookmark-created-${id}`);
 });

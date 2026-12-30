@@ -1,7 +1,7 @@
 <template>
   <div class="flex h-full flex-col overflow-hidden">
     <ul
-      class="space-y-0.5 overflow-y-auto py-1"
+      class="space-y-0.5 overflow-y-auto overscroll-none py-1 pr-0.5 scrollbar-gutter-stable"
       role="tree"
       aria-label="Bookmark folders"
     >

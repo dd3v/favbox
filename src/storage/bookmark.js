@@ -1,10 +1,6 @@
-import useConnection from './idb/connection';
-import escapeRegExp from './regex';
-
-const buildTermRegex = (term) => {
-  const regexPattern = term.split(/\s+/).map((word) => `(?=.*${escapeRegExp(word)})`).join('');
-  return new RegExp(`^${regexPattern}.*$`, 'i');
-};
+import { endOfDay, startOfDay } from '@/services/date';
+import useConnection, { useDatabase } from './idb/connection';
+import { buildTermRegex, buildTermTest, buildTermWhere, escapeHtml } from './regex';
 
 const buildBookmarkWhere = (query) => {
   const queryParams = {};
@@ -26,28 +22,11 @@ const buildBookmarkWhere = (query) => {
     }
   });
   if (queryParams.term) {
-    const regex = buildTermRegex(queryParams.term[0]);
-    whereConditions.push({
-      title: { regex },
-      or: {
-        description: { regex },
-        or: {
-          url: { regex },
-          or: {
-            domain: { regex },
-            or: {
-              keywords: { regex },
-            },
-          },
-        },
-      },
-    });
+    whereConditions.push(buildTermWhere(queryParams.term[0]));
   }
   if (queryParams.dateAdded?.[0]) {
     const [startStr, endStr] = queryParams.dateAdded[0].split('~');
-    const low = new Date(startStr).setHours(0, 0, 0, 0);
-    const high = new Date(endStr).setHours(23, 59, 59, 999);
-    whereConditions.push({ dateAdded: { '-': { low, high } } });
+    whereConditions.push({ dateAdded: { '-': { low: startOfDay(startStr), high: endOfDay(endStr) } } });
   }
   return whereConditions.length === 0 ? null : whereConditions;
 };
@@ -57,7 +36,7 @@ const buildPinnedWhere = (term) => {
   if (term) {
     const regex = buildTermRegex(term);
     whereConditions.push({
-      notes: { regex },
+      notes: { regex: buildTermRegex(escapeHtml(term)) },
       or: {
         title: { regex },
         or: {
@@ -129,6 +108,10 @@ export default class BookmarkStorage {
   }
 
   async search(query, skip = 0, limit = 50, sortDirection = 'desc') {
+    if (query.every(({ key }) => key === 'term')) {
+      const bookmarks = await this.#searchByDate(query[0]?.value, skip, limit, sortDirection);
+      if (bookmarks) return bookmarks;
+    }
     const connection = await useConnection();
     return connection.select({
       from: 'bookmarks',
@@ -137,6 +120,43 @@ export default class BookmarkStorage {
       skip,
       order: { by: 'dateAdded', type: sortDirection },
       where: buildBookmarkWhere(query),
+    });
+  }
+
+  /**
+   * Reads one page of bookmarks sorted by date.
+   * @returns {Promise<Array<object>|null>} null when some bookmarks have no date
+   */
+  async #searchByDate(term, skip, limit, sortDirection) {
+    const test = term ? buildTermTest(term) : null;
+    const store = (await useDatabase()).transaction('bookmarks', 'readonly').objectStore('bookmarks');
+    return new Promise((resolve, reject) => {
+      const bookmarks = [];
+      let left = skip;
+      let seen = 0;
+      const request = store.index('dateAdded').openCursor(null, sortDirection === 'asc' ? 'next' : 'prev');
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) {
+          const total = store.count();
+          total.onerror = () => reject(total.error);
+          total.onsuccess = () => resolve(!test || total.result === seen ? bookmarks : null);
+          return;
+        }
+        if (!test && left > 0) {
+          cursor.advance(left);
+          left = 0;
+          return;
+        }
+        seen += 1;
+        if (!test || test(cursor.value)) {
+          if (left > 0) left -= 1;
+          else bookmarks.push(cursor.value);
+        }
+        if (bookmarks.length === limit) resolve(bookmarks);
+        else cursor.continue();
+      };
     });
   }
 
@@ -166,14 +186,6 @@ export default class BookmarkStorage {
       where: {
         id,
       },
-    });
-  }
-
-  async setOK() {
-    const connection = await useConnection();
-    return connection.update({
-      in: 'bookmarks',
-      set: { httpStatus: 200 },
     });
   }
 
@@ -234,32 +246,6 @@ export default class BookmarkStorage {
     });
   }
 
-  async getIds(ids) {
-    const connection = await useConnection();
-    const response = await connection.select({
-      from: 'bookmarks',
-      where: {
-        id: {
-          in: ids,
-        },
-      },
-    });
-    return response.map((i) => i.id);
-  }
-
-  async getByFolderId(folderId) {
-    const connection = await useConnection();
-    const response = await connection.select({
-      from: 'bookmarks',
-      limit: 1,
-      where: {
-        folderId,
-      },
-    });
-
-    return response.length === 1 ? response.shift() : null;
-  }
-
   async updateBookmarksFolderName(folderId, folderName) {
     const connection = await useConnection();
     return connection.update({
@@ -287,19 +273,6 @@ export default class BookmarkStorage {
     return response.length === 1 ? response.shift() : null;
   }
 
-  async getByUrl(url) {
-    const connection = await useConnection();
-    const response = await connection.select({
-      from: 'bookmarks',
-      limit: 1,
-      where: {
-        url: String(url),
-      },
-    });
-
-    return response.length === 1 ? response.shift() : null;
-  }
-
   async getTags() {
     const connection = await useConnection();
     const response = await connection.select({
@@ -314,21 +287,6 @@ export default class BookmarkStorage {
     return response.map((item) => item.tags);
   }
 
-  async updateStatusByIds(status, ids) {
-    const connection = await useConnection();
-    return connection.update({
-      in: 'bookmarks',
-      set: {
-        httpStatus: status,
-      },
-      where: {
-        id: {
-          in: ids,
-        },
-      },
-    });
-  }
-
   async updateNotesById(id, notes) {
     const connection = await useConnection();
     return connection.update({
@@ -336,19 +294,6 @@ export default class BookmarkStorage {
       set: {
         notes,
         updatedAt: new Date().toISOString(),
-      },
-      where: {
-        id,
-      },
-    });
-  }
-
-  async updateImageById(id, image) {
-    const connection = await useConnection();
-    return connection.update({
-      in: 'bookmarks',
-      set: {
-        image,
       },
       where: {
         id,
@@ -396,7 +341,6 @@ export default class BookmarkStorage {
     return {
       groups,
       total: duplicateGroups.length,
-      hasMore: skip + limit < duplicateGroups.length,
     };
   }
 

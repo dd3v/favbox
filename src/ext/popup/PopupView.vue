@@ -1,119 +1,81 @@
 <template>
-  <div class="relative inset-0 flex h-full min-h-64 min-w-96 flex-col">
-    <div class="flex items-center justify-between bg-white p-3 dark:bg-black">
-      <div class="flex items-center gap-3">
-        <div class="flex size-12 items-center justify-center rounded-lg bg-gradient-to-r from-gray-800 to-gray-900 text-lg font-bold text-white shadow-md dark:bg-gradient-to-r dark:from-gray-100 dark:to-gray-300 dark:text-black">
-          <RiBookmarkFill class="size-6" />
-        </div>
-        <h4 class="font-sans text-xl font-semibold tracking-tight dark:text-white">
-          FavBox
-        </h4>
-      </div>
-      <div class="group relative inline-flex items-center justify-center">
-        <div class="absolute inset-0 animate-pulse rounded-md bg-gradient-to-r from-red-500 via-blue-500 to-green-500 opacity-0 blur-lg transition-all duration-500 group-hover:opacity-100 group-hover:blur-md group-hover:duration-200" />
-        <button
-          class="group relative inline-flex items-center justify-center rounded-md border border-black bg-white px-4 py-2 text-xs font-medium text-black transition-all duration-200 hover:-translate-y-0.5 hover:bg-black hover:text-white hover:shadow-lg dark:border-white dark:bg-black dark:text-white dark:hover:bg-white dark:hover:text-black"
-          @click="openApp"
-        >
-          Open App
-          <RiArrowRightSLine class="-mr-1 ml-2 mt-0.5 size-2.5 text-black transition-colors duration-200 group-hover:text-white dark:text-white dark:group-hover:text-black" />
-        </button>
-      </div>
-    </div>
-    <div
-      v-if="exists"
-      class="flex grow flex-col items-center justify-center bg-white p-6 dark:bg-neutral-950"
-    >
-      <div class="mb-8 flex flex-col items-center justify-center text-center">
-        <div class="mb-4 flex size-16 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
-          <LineMdConfirm class="size-8 text-gray-900 dark:text-white" />
-        </div>
-        <h3 class="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
-          Bookmark Exists!
-        </h3>
-        <p class="text-sm text-gray-600 dark:text-gray-400">
-          This page is already saved in your bookmarks
-        </p>
-      </div>
-
+  <div class="flex w-96 flex-col gap-y-4 bg-white p-5 pt-4 font-sans dark:bg-black">
+    <header class="flex items-center justify-between">
+      <h1 class="flex items-center gap-x-1.5 text-base font-semibold text-black dark:text-white">
+        <PhBookmarkSimpleFill
+          class="-ml-1 size-5"
+          aria-hidden="true"
+        />
+        {{ savedBookmark ? 'Already in your bookmarks' : 'New bookmark' }}
+      </h1>
       <button
-        class="group relative w-auto cursor-pointer overflow-hidden rounded-md border border-black bg-black p-2 px-6 text-center font-semibold text-white transition-all duration-300 hover:border-gray-800 dark:border-white dark:bg-white dark:text-black dark:hover:border-gray-200"
-        @click="openAppWithBookmark"
+        type="button"
+        class="-mr-2 flex h-7 items-center gap-x-1 rounded-lg px-2 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:ring-white"
+        @click="openApp"
       >
-        <div class="flex items-center gap-2">
-          <div
-            class="size-2 scale-100 rounded-lg bg-white transition-all duration-300 group-hover:scale-[100.8] dark:bg-black"
-          />
-          <span
-            class="inline-block whitespace-nowrap transition-all duration-300 group-hover:translate-x-12 group-hover:opacity-0"
-          >
-            View in FavBox
-          </span>
-        </div>
-
-        <div
-          class="absolute top-0 z-10 flex size-full translate-x-12 items-center justify-center gap-2 text-black opacity-0 transition-all duration-300 group-hover:-translate-x-5 group-hover:opacity-100 dark:text-white"
-        >
-          <span class="whitespace-nowrap">View in FavBox</span>
-          <RiArrowRightLine class="size-4" />
-        </div>
+        Open FavBox
+        <PhArrowUpRight
+          class="size-3"
+          aria-hidden="true"
+        />
       </button>
-    </div>
-    <div
-      v-else
-      class="flex grow flex-col gap-3 bg-white p-3 dark:bg-black"
-    >
-      <div
+    </header>
+    <SavedBookmark
+      v-if="savedBookmark"
+      :bookmark="savedBookmark"
+      :folder-name="folderName"
+      @open="openAppWithBookmark"
+    />
+    <template v-else>
+      <p
         v-if="errorMessage"
-        class="flex items-center rounded bg-red-100 px-3 py-2 text-xs text-red-500 shadow-xs dark:bg-red-900 dark:text-red-200"
+        role="alert"
+        class="flex gap-x-2 rounded-xl bg-red-50 px-3 py-2.5 text-ui text-red-700 dark:bg-red-950/60 dark:text-red-300"
       >
-        <span>{{ errorMessage }}</span>
-      </div>
+        <PhWarningCircle
+          class="mt-0.5 size-4 shrink-0"
+          aria-hidden="true"
+        />
+        {{ errorMessage }}
+      </p>
       <BookmarkForm
-        class="w-full"
         :title="tab.title"
-        :favicon="tab.favIconUrl"
         :url="tab.url"
         :folders="folders"
         :tags="tags"
         @submit="handleSubmit"
       />
-    </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
+import '@/composables/useAppSettings';
 import BookmarkForm from '@/ext/popup/components/BookmarkForm.vue';
-import { getFolderTree } from '@/services/browserBookmarks';
+import SavedBookmark from '@/ext/popup/components/SavedBookmark.vue';
+import { getFolderTree, getFoldersMap } from '@/services/browserBookmarks';
 import BookmarkStorage from '@/storage/bookmark';
-import LineMdConfirm from '~icons/line-md/confirm?width=24px&height=24px';
-import RiBookmarkFill from '~icons/ri/bookmark-fill';
-import RiArrowRightLine from '~icons/ri/arrow-right-line';
-import RiArrowRightSLine from '~icons/ri/arrow-right-s-line';
+import PhArrowUpRight from '~icons/ph/arrow-up-right';
+import PhBookmarkSimpleFill from '~icons/ph/bookmark-simple-fill';
+import PhWarningCircle from '~icons/ph/warning-circle';
 
 const tags = await (new BookmarkStorage()).getTags();
 const folders = await getFolderTree();
 const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-const exists = ref(false);
-const bookmarkId = ref(null);
+const savedBookmark = ref(null);
+const folderName = ref('');
 const errorMessage = ref('');
 
 try {
-  const bookmarks = await browser.bookmarks.search({ url: tab.url });
-  exists.value = bookmarks.length > 0;
-  if (bookmarks.length > 0) {
-    const [firstBookmark] = bookmarks;
-    bookmarkId.value = firstBookmark.id;
+  const [firstBookmark] = await browser.bookmarks.search({ url: tab.url });
+  if (firstBookmark) {
+    folderName.value = (await getFoldersMap()).get(firstBookmark.parentId) ?? '';
+    savedBookmark.value = firstBookmark;
   }
 } catch (e) {
-  exists.value = false;
   console.error(e);
 }
-
-console.debug('folders', folders);
-console.debug('tab', tab);
-console.debug('bookmarkId', bookmarkId.value);
 
 const handleSubmit = async (data) => {
   try {
@@ -125,7 +87,7 @@ const handleSubmit = async (data) => {
     });
     window.close();
   } catch (e) {
-    errorMessage.value = "😔 Oops, something went wrong. Please try again, or use your browser's built-in bookmark tool.";
+    errorMessage.value = "The bookmark was not saved. Try again, or use your browser's own bookmark button.";
     console.error(e);
   }
 };
@@ -136,16 +98,8 @@ const openApp = () => {
 };
 
 const openAppWithBookmark = () => {
-  const url = `/ext/browser/index.html#/bookmarks/${bookmarkId.value}`;
+  const url = `/ext/browser/index.html#/bookmarks/${savedBookmark.value.id}`;
   browser.tabs.create({ url, index: tab.index + 1 });
   window.close();
 };
-
-onMounted(async () => {
-  if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    document.documentElement.classList.add('dark');
-  } else {
-    document.documentElement.classList.remove('dark');
-  }
-});
 </script>

@@ -6,7 +6,7 @@
   >
     <Dialog
       as="div"
-      class="relative z-10"
+      class="relative z-30"
       @close="close"
     >
       <TransitionChild
@@ -32,7 +32,7 @@
             leave-to="opacity-0 scale-95"
           >
             <DialogPanel
-              class="flex h-screen max-h-[32rem] w-full max-w-md overflow-hidden rounded-lg border bg-white/60 shadow-lg backdrop-blur-lg transition-all dark:border-neutral-800 dark:bg-black/40 dark:text-white focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
+              class="flex h-screen max-h-128 w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-black/5 transition-all focus:outline-none dark:bg-neutral-900 dark:text-white dark:ring-white/10"
             >
               <div
                 class="flex w-full flex-col items-start justify-between h-full"
@@ -61,7 +61,7 @@
 
                   <AppInfiniteScroll
                     ref="scroll"
-                    class="list-view w-full flex-1 overflow-y-auto p-1"
+                    class="list-view w-full flex-1 overflow-y-auto p-1.5"
                     @scroll:end="paginate"
                   >
                     <div
@@ -79,9 +79,9 @@
                         v-for="(item, index) in items"
                         :key="index"
                         ref="item"
-                        class="flex cursor-pointer items-center gap-x-2 rounded-md p-3 transition-colors duration-200 hover:bg-black/5 hover:dark:bg-white/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-gray-400 dark:focus-visible:ring-gray-500"
+                        class="flex cursor-pointer items-center gap-x-2 rounded-lg p-1 pr-3 text-ui transition-colors hover:bg-gray-100 dark:hover:bg-neutral-800 focus:outline-none focus-visible:ring-1 focus-visible:ring-gray-400 dark:focus-visible:ring-gray-500"
                         :class="{
-                          'bg-black/10 dark:bg-white/10': activeIndex === index
+                          'bg-gray-200/60 dark:bg-neutral-800': activeIndex === index
                         }"
                         role="menuitem"
                         tabindex="0"
@@ -92,44 +92,45 @@
                         @focus="activeIndex = index"
                       >
                         <div
-                          class="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-white to-gray-100 backdrop-blur-sm dark:from-black/80 dark:to-black/80"
+                          class="flex size-8 items-center justify-center"
+                          :class="CRITERIA[item.key].color"
                         >
                           <component
                             :is="item.icon"
-                            class="size-4 text-gray-700 dark:text-gray-200"
+                            class="size-4"
                           />
                         </div>
-                        <span class="text-sm text-gray-800 dark:text-gray-100">{{ item.value }}</span>
+                        <span class="truncate text-gray-800 dark:text-neutral-100">{{ item.value }}</span>
                       </li>
                     </ul>
                     <div
                       v-else
-                      class="flex min-h-full items-center justify-center p-4 text-sm font-thin text-gray-800 dark:text-gray-300"
+                      class="flex min-h-full items-center justify-center p-4 text-ui text-gray-500 dark:text-neutral-400"
                     >
-                      🔍 No results found.
+                      Nothing found
                     </div>
                   </AppInfiniteScroll>
                 </div>
                 <div
-                  class="w-full border-t border-gray-200 bg-gray-50 px-4 py-3 backdrop-blur-sm dark:border-white/10 dark:bg-white/5"
+                  class="w-full px-4 py-3"
                 >
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                       <kbd
-                        class="inline-flex h-6 min-w-[24px] items-center justify-center rounded-md border border-gray-300 bg-white px-2 text-xs text-gray-700 shadow-sm dark:border-transparent dark:bg-black dark:text-gray-200"
+                        class="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-gray-100 px-2 text-xs text-gray-700 dark:bg-neutral-800 dark:text-neutral-200"
                       >↑↓</kbd>
                       <span class="text-xs text-gray-600 dark:text-gray-300">navigate</span>
                     </div>
                     <div class="flex items-center gap-4">
                       <div class="flex items-center gap-2">
                         <kbd
-                          class="inline-flex h-6 min-w-[24px] items-center justify-center rounded-md border border-gray-300 bg-white px-2 text-xs text-gray-700 shadow-sm dark:border-transparent dark:bg-black dark:text-gray-200"
+                          class="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-gray-100 px-2 text-xs text-gray-700 dark:bg-neutral-800 dark:text-neutral-200"
                         >↵</kbd>
                         <span class="text-xs text-gray-600 dark:text-gray-300">select</span>
                       </div>
                       <div class="flex items-center gap-2">
                         <kbd
-                          class="inline-flex h-6 min-w-[24px] items-center justify-center rounded-md border border-gray-300 bg-white px-2 text-xs text-gray-700 shadow-sm dark:border-transparent dark:bg-black dark:text-gray-200"
+                          class="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-gray-100 px-2 text-xs text-gray-700 dark:bg-neutral-800 dark:text-neutral-200"
                         >esc</kbd>
                       </div>
                     </div>
@@ -152,15 +153,13 @@ import {
   TransitionChild,
   DialogPanel,
 } from '@headlessui/vue';
+import { CRITERIA } from '@/constants/criteria';
 import AttributeStorage from '@/storage/attribute';
 import AppInfiniteScroll from '@/components/app/AppInfiniteScroll.vue';
 import AppSpinner from '@/components/app/AppSpinner.vue';
 import { useDebounceFn } from '@vueuse/core';
 
 import PhMagnifyingGlassLight from '~icons/ph/magnifying-glass-light';
-import PhHashStraightLight from '~icons/ph/hash-straight-light';
-import PhGlobeSimpleLight from '~icons/ph/globe-simple-light';
-import PhListMagnifyingGlassLight from '~icons/ph/list-magnifying-glass-light';
 
 const attributeStorage = new AttributeStorage();
 const emit = defineEmits(['onSelected', 'onVisibilityToggle']);
@@ -173,12 +172,6 @@ const itemRef = useTemplateRef('item');
 const inputRef = useTemplateRef('input');
 const scrollListRef = useTemplateRef('scroll');
 const isLoading = ref(false);
-
-const iconMap = {
-  tag: PhHashStraightLight,
-  domain: PhGlobeSimpleLight,
-  keyword: PhListMagnifyingGlassLight,
-};
 
 let loadingMore = false;
 const paginate = async () => {
@@ -195,7 +188,7 @@ const paginate = async () => {
     );
     const resultsWithIcons = results.map((item) => ({
       ...item,
-      icon: iconMap[item.key],
+      icon: CRITERIA[item.key].icon,
     }));
     items.value.push(...resultsWithIcons);
   } catch (e) {
@@ -240,7 +233,7 @@ const performSearch = useDebounceFn(async () => {
     );
     items.value = results.map((item) => ({
       ...item,
-      icon: iconMap[item.key],
+      icon: CRITERIA[item.key].icon,
     }));
     activeIndex.value = 0;
     scrollListRef.value?.scrollUp();
@@ -265,7 +258,8 @@ const handleCommandSelect = (selectedItem) => {
   close();
 };
 
-const selectActiveItem = () => {
+const selectActiveItem = (event) => {
+  if (event.isComposing) return;
   if (activeIndex.value >= 0 && activeIndex.value < items.value.length) {
     handleCommandSelect(items.value[activeIndex.value]);
   }
@@ -291,6 +285,7 @@ const refocusInput = () => setTimeout(() => { inputRef.value?.focus(); }, 10);
 
 watch(searchTerm, () => {
   if (isOpen.value) {
+    activeIndex.value = -1;
     performSearch();
   }
 });

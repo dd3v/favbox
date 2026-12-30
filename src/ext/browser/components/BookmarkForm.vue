@@ -1,42 +1,18 @@
 <template>
   <form
-    class="flex flex-col gap-y-3"
+    class="flex flex-col gap-y-4"
     @submit.prevent="submit"
   >
-    <label
-      for="title"
-      class="relative"
-    >
-      <input
-        id="title"
-        v-model="bookmark.title"
-        type="text"
-        placeholder="Page title"
-        class="h-9 w-full rounded-md border-gray-200 pl-10 text-xs text-black shadow-sm outline-none focus:border-gray-300 focus:ring-0 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white focus:dark:border-neutral-700"
-      >
-      <div class="pointer-events-none absolute inset-y-0 left-0 grid w-10 place-content-center text-gray-700">
-        <BookmarkFavicon
-          :bookmark="bookmark"
-          class="size-5 fill-black"
-        />
-      </div>
-    </label>
-    <Treeselect
-      v-model="bookmark.folderId"
-      placeholder=""
-      :before-clear-all="onBeforeClearAll"
-      :always-open="false"
-      :default-expand-level="Infinity"
-      :options="folders"
-    />
-    <AppTagInput
-      v-model="bookmark.tags"
-      class="relative"
-      :max="5"
+    <BookmarkMeta :bookmark="bookmark" />
+    <AppBookmarkFields
+      v-model:title="bookmark.title"
+      v-model:folder-id="bookmark.folderId"
+      v-model:tags="bookmark.tags"
+      :folders="folders"
       :suggestions="tags"
-      placeholder="Tag it and press enter 🏷️"
+      :expand-level="Infinity"
     />
-    <AppButton class="w-full">
+    <AppButton class="rounded-lg!">
       Save bookmark
     </AppButton>
   </form>
@@ -44,9 +20,8 @@
 
 <script setup>
 import { ref, watch } from 'vue';
-import Treeselect from '@zanmato/vue3-treeselect';
-import AppTagInput from '@/components/app/AppTagInput.vue';
-import BookmarkFavicon from '@/ext/browser/components/BookmarkFavicon.vue';
+import AppBookmarkFields from '@/components/app/AppBookmarkFields.vue';
+import BookmarkMeta from '@/ext/browser/components/BookmarkMeta.vue';
 import AppButton from '@/components/app/AppButton.vue';
 import { joinTitleAndTags } from '@/services/tags';
 
@@ -83,10 +58,6 @@ const findLabelById = (data, id) => {
     }
   }
   return null;
-};
-
-const onBeforeClearAll = () => {
-  bookmark.value.folderId = 1;
 };
 
 const submit = () => {

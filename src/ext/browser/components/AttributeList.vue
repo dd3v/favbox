@@ -1,31 +1,37 @@
 <template>
   <div class="flex h-full flex-col">
-    <div class="flex w-full">
+    <div class="flex w-full pr-2">
       <div class="relative w-full">
-        <div class="absolute top-2 flex items-center pl-2">
-          <MaterialSymbolsLightCategorySearchOutline class="size-5 text-gray-400 dark:text-white" />
-        </div>
+        <PhMagnifyingGlass
+          class="pointer-events-none absolute left-3 top-3 size-4 text-gray-500 dark:text-neutral-400"
+          aria-hidden="true"
+        />
         <input
           v-model="term"
           autocomplete="off"
           type="text"
+          placeholder="Find a tag or site"
           aria-label="Search attributes"
-          class="mb-2 h-9 w-full rounded-md border-1 border-gray-300/50 px-9 text-xs text-black shadow-sm outline-none placeholder:text-xs focus:border-gray-400/30 focus:ring-0 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white focus:dark:border-neutral-700"
+          class="mb-1 h-10 w-full rounded-xl border-0 bg-gray-100 pl-9 pr-10 text-ui text-black ring-1 ring-transparent ring-inset transition-shadow placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-gray-300 focus:ring-inset dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:focus:ring-neutral-700"
         >
         <Popover class="relative">
-          <PopoverButton
-            ref="popoverButtonRef"
-            class="pointer-events-auto absolute inset-y-1 -top-12 right-0 flex items-center pr-2 focus:outline-none focus:ring-0"
+          <AppTooltip
+            label="Sort and filter"
+            :keys="['mod', '/']"
+            class="absolute -top-10 right-1.5"
           >
-            <div class="flex flex-wrap items-center gap-x-1 text-sm text-gray-400 dark:text-neutral-600">
-              <kbd class="inline-flex size-6 items-center justify-center rounded-md border border-gray-200 bg-white font-mono text-lg shadow-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-                ⌘
-              </kbd>
-              <kbd class="inline-flex size-6 items-center justify-center rounded-md border border-gray-200 bg-white font-mono text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-                /
-              </kbd>
-            </div>
-          </PopoverButton>
+            <PopoverButton
+              ref="popoverButtonRef"
+              aria-label="Sort and filter"
+              aria-keyshortcuts="Meta+/ Control+/"
+              class="flex size-7 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:ring-white"
+            >
+              <PhFadersHorizontal
+                class="size-4"
+                aria-hidden="true"
+              />
+            </PopoverButton>
+          </AppTooltip>
           <Transition
             enter-active-class="transition duration-200 ease-out"
             enter-from-class="translate-y-1 opacity-0"
@@ -34,91 +40,52 @@
             leave-from-class="translate-y-0 opacity-100"
             leave-to-class="translate-y-1 opacity-0"
           >
-            <PopoverPanel
-              class="absolute right-1 z-50 mt-2 w-56 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black/5 dark:bg-neutral-900 dark:text-neutral-400"
-            >
-              <div class="relative">
-                <div class="flex flex-col gap-y-3 p-4">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-x-2">
-                      <PhArrowsDownUp class="size-5 text-gray-800 dark:text-gray-200" />
-                      <h3 class="text-xs text-gray-800 dark:text-gray-200">
-                        Sort By
-                      </h3>
-                    </div>
-                    <button
-                      class="flex size-6 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300 -mt-1 -mr-1"
-                      @click="close"
-                    >
-                      <PhX class="size-4" />
-                    </button>
-                  </div>
-
-                  <div class="flex flex-col gap-y-3">
-                    <AppRadio
-                      v-model="sort"
-                      label="Name ↑ (A-Z)"
-                      value="value:asc"
-                      name="sort"
-                    />
-                    <AppRadio
-                      v-model="sort"
-                      label="Name ↓ (Z-A)"
-                      value="value:desc"
-                      name="sort"
-                    />
-                    <AppRadio
-                      v-model="sort"
-                      label="Count ↑ (0-9)"
-                      value="count:asc"
-                      name="sort"
-                    />
-                    <AppRadio
-                      v-model="sort"
-                      label="Count ↓ (9-0)"
-                      value="count:desc"
-                      name="sort"
-                    />
-                  </div>
-
-                  <div class="border-t border-gray-200 dark:border-gray-700" />
-
-                  <div class="flex items-center gap-x-2">
-                    <PhListChecks class="size-5 text-gray-800 dark:text-white" />
-                    <h3 class="text-xs text-black dark:text-white">
-                      Includes
-                    </h3>
-                  </div>
-
-                  <div class="flex flex-col gap-y-3">
-                    <SwitchGroup
-                      v-for="(value, key) in includes"
-                      :key="key"
-                    >
-                      <div class="flex items-center justify-between">
-                        <SwitchLabel class="flex items-center gap-x-1">
-                          <AppBullet
-                            :size="3"
-                            :color="getColor(key)"
-                          />
-                          <span class="text-xs text-black dark:text-white">{{ key.charAt(0).toUpperCase() + key.slice(1) }}</span>
-                        </SwitchLabel>
-                        <Switch
-                          v-model="includes[key]"
-                          :class="value ? 'bg-black dark:bg-neutral-500' : 'bg-neutral-200 dark:bg-neutral-700'"
-                          class="relative inline-flex h-4 w-7 items-center rounded-full transition-colors duration-150"
-                        >
-                          <span class="sr-only">{{ key }}</span>
-                          <span
-                            :class="value ? 'translate-x-3.5' : 'translate-x-0.5'"
-                            class="inline-block size-3 rounded-full bg-white transition-transform duration-150"
-                          />
-                        </Switch>
-                      </div>
-                    </SwitchGroup>
-                  </div>
-                </div>
+            <PopoverPanel class="absolute inset-x-0 top-1 z-50 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10">
+              <div
+                role="radiogroup"
+                aria-label="Sort by"
+              >
+                <h3 class="px-2 pb-1 pt-1.5 text-xs text-gray-500 dark:text-neutral-400">
+                  Sort by
+                </h3>
+                <AppRadio
+                  v-for="option in SORT_OPTIONS"
+                  :key="option.value"
+                  v-model="sort"
+                  :label="option.label"
+                  :value="option.value"
+                  name="sort"
+                />
               </div>
+              <h3 class="px-2 pb-1 pt-4 text-xs text-gray-500 dark:text-neutral-400">
+                Show
+              </h3>
+              <SwitchGroup
+                v-for="(value, key) in includes"
+                :key="key"
+              >
+                <div class="flex h-8 w-full cursor-pointer items-center gap-x-2 rounded-lg px-2 text-ui text-gray-700 transition-colors hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-800">
+                  <component
+                    :is="CRITERIA[key].icon"
+                    class="size-4 shrink-0"
+                    :class="CRITERIA[key].color"
+                    aria-hidden="true"
+                  />
+                  <SwitchLabel class="flex h-full flex-1 cursor-pointer items-center">
+                    {{ INCLUDE_LABELS[key] }}
+                  </SwitchLabel>
+                  <Switch
+                    v-model="includes[key]"
+                    :class="value ? 'bg-black dark:bg-white' : 'bg-gray-200 dark:bg-neutral-700'"
+                    class="relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-900"
+                  >
+                    <span
+                      :class="value ? 'translate-x-4 dark:bg-black' : 'translate-x-0.5'"
+                      class="inline-block size-3.5 rounded-full bg-white transition-transform duration-200"
+                    />
+                  </Switch>
+                </div>
+              </SwitchGroup>
             </PopoverPanel>
           </Transition>
         </Popover>
@@ -126,7 +93,7 @@
     </div>
     <AppInfiniteScroll
       ref="scrollRef"
-      class="list-view flex h-full scroll-p-0.5 flex-col overflow-y-auto overflow-x-hidden py-1 text-xs"
+      class="list-view flex h-full scroll-p-0.5 flex-col overflow-y-auto overflow-x-hidden overscroll-none py-1 pr-0.5 scrollbar-gutter-stable"
       @scroll:end="paginate"
     >
       <ul
@@ -139,24 +106,26 @@
           :key="item.id + key"
           role="option"
           :aria-selected="selected(item.key, item.value)"
-          class="w-full"
         >
           <label
-            :key="item.id + key"
             :for="item.id + key"
-            :class="{'bg-neutral-100 dark:bg-neutral-900': selected(item.key, item.value)}"
-            class="my-1 flex cursor-pointer place-items-end items-center px-3 py-2 text-gray-700 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-gray-300 dark:focus-visible:ring-gray-600 focus-visible:ring-offset-0 rounded-md"
+            :class="selected(item.key, item.value) ? 'bg-gray-200/60 text-black dark:bg-neutral-800 dark:text-white' : 'text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-900'"
+            class="my-px flex cursor-pointer items-center gap-x-1.5 rounded-xl p-1 pr-3 text-ui transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900 dark:focus-visible:ring-white"
             tabindex="0"
             role="button"
             @keydown.enter="update(item)"
             @keydown.space.prevent="update(item)"
           >
-            <component
-              :is="getIcon(item)"
-              v-tooltip.top="{ content: getTooltip(item) }"
-              class="size-4 select-none focus:outline-none"
-              tabindex="-1"
-            />
+            <span
+              v-tooltip.top="{ content: CRITERIA[item.key].tooltip }"
+              class="flex size-7 shrink-0 items-center justify-center"
+              :class="CRITERIA[item.key].color"
+            >
+              <component
+                :is="CRITERIA[item.key].icon"
+                class="size-4"
+              />
+            </span>
             <input
               :id="item.id + key"
               type="checkbox"
@@ -166,13 +135,17 @@
               :checked="selected(item.key, item.value)"
               @input="update(item)"
             >
-            <span class="truncate px-1"> {{ item.label || item.value }} </span>
-            <span
-              class="ml-auto"
-            >{{ item.count }}</span>
+            <span class="truncate">{{ item.label || item.value }}</span>
+            <span class="ml-auto text-xs tabular-nums text-gray-500 dark:text-neutral-400">{{ item.count }}</span>
           </label>
         </li>
       </ul>
+      <p
+        v-if="term && !items.length"
+        class="px-3 py-2 text-ui text-gray-500 dark:text-neutral-400"
+      >
+        Nothing found
+      </p>
     </AppInfiniteScroll>
   </div>
 </template>
@@ -185,15 +158,11 @@ import {
   defineModel, onMounted, ref, onBeforeUnmount, watch,
 } from 'vue';
 import AppRadio from '@/components/app/AppRadio.vue';
-import AppBullet from '@/components/app/AppBullet.vue';
 import AppInfiniteScroll from '@/components/app/AppInfiniteScroll.vue';
-import PhListChecks from '~icons/ph/list-checks';
-import PhArrowsDownUp from '~icons/ph/arrows-down-up';
-import MaterialSymbolsLightCategorySearchOutline from '~icons/material-symbols-light/category-search-outline';
-import PhHashStraightLight from '~icons/ph/hash-straight-light';
-import PhGlobeSimpleLight from '~icons/ph/globe-simple-light';
-import PhListMagnifyingGlassLight from '~icons/ph/list-magnifying-glass-light';
-import PhX from '~icons/ph/x';
+import AppTooltip from '@/components/app/AppTooltip.vue';
+import { CRITERIA } from '@/constants/criteria';
+import PhFadersHorizontal from '~icons/ph/faders-horizontal';
+import PhMagnifyingGlass from '~icons/ph/magnifying-glass';
 
 const emit = defineEmits(['update:modelValue', 'paginate']);
 
@@ -212,46 +181,21 @@ const props = defineProps({
   },
 });
 
-const iconMap = {
-  keyword: PhListMagnifyingGlassLight,
-  domain: PhGlobeSimpleLight,
-  tag: PhHashStraightLight,
-};
-
-const tooltipMap = {
-  keyword: 'Filter by keywords',
-  domain: 'Filter by website',
-  tag: 'Filter by tag',
-};
+const SORT_OPTIONS = [
+  { value: 'count:desc', label: 'Most used first' },
+  { value: 'count:asc', label: 'Least used first' },
+  { value: 'value:asc', label: 'Name, A to Z' },
+  { value: 'value:desc', label: 'Name, Z to A' },
+];
+const INCLUDE_LABELS = { domain: 'Sites', tag: 'Tags', keyword: 'Keywords' };
 
 const popoverButtonRef = ref(null);
 const scrollRef = ref(null);
-
-const getIcon = (item) => iconMap[item.key];
-
-const getTooltip = (item) => tooltipMap[item.key];
 
 const selected = (key, value) => props.modelValue.some((item) => item.key === key && item.value === value);
 
 const paginate = () => {
   emit('paginate', props.items.length);
-};
-
-const getColor = (key) => {
-  switch (key) {
-    case 'domain':
-      return 'yellow';
-    case 'tag':
-      return 'gray';
-    case 'keyword':
-      return 'green';
-    case 'locale':
-      return 'cyan';
-    case 'type':
-      return 'indigo';
-    default:
-      return 'stone';
-  }
 };
 
 const update = (item) => {
@@ -265,14 +209,17 @@ const update = (item) => {
   emit('update:modelValue', updatedModelValue);
 };
 
-const close = () => {
+const toggleMenu = () => {
   popoverButtonRef.value.el.click();
 };
 
+// In Russian and Ukrainian layouts the "/" key types a dot
+const isSlash = ({ key, code }) => key === '/' || (code === 'Slash' && key === '.');
+
 const popoverKbd = (event) => {
-  if ((event.metaKey || event.ctrlKey) && event.key === '/') {
+  if ((event.metaKey || event.ctrlKey) && isSlash(event)) {
     event.preventDefault();
-    close();
+    toggleMenu();
   }
 };
 

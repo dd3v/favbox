@@ -8,8 +8,8 @@
     <div
       role="button"
       tabindex="0"
-      class="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1.5 text-gray-700 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-gray-300 dark:focus-visible:ring-gray-600"
-      :class="{ 'bg-neutral-100 dark:bg-neutral-900': isSelected }"
+      class="flex cursor-pointer items-center gap-1.5 rounded-xl px-2 py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900 dark:focus-visible:ring-white"
+      :class="isSelected ? 'bg-gray-200/60 text-black dark:bg-neutral-800 dark:text-white' : 'text-gray-700 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-900'"
       :aria-label="`${folder.label}${folder.count ? `, ${folder.count} bookmarks` : ''}`"
       @click="select"
       @keydown.enter="select"
@@ -17,7 +17,7 @@
     >
       <button
         v-if="hasChildren"
-        class="flex size-4 items-center justify-center text-gray-400 hover:text-gray-600 dark:text-neutral-500 dark:hover:text-neutral-300 focus:outline-none"
+        class="flex size-4 items-center justify-center rounded opacity-70 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white"
         :aria-label="isExpanded ? 'Collapse folder' : 'Expand folder'"
         @click.stop="toggle"
         @keydown.enter.stop="toggle"
@@ -33,17 +33,19 @@
         class="size-4"
         aria-hidden="true"
       />
-      <PhFolderSimpleLight class="size-4 shrink-0" />
-      <span class="truncate text-xs">{{ folder.label }}</span>
+      <PhFolder
+        class="size-4 shrink-0 text-gray-500 dark:text-neutral-400"
+      />
+      <span class="truncate text-ui">{{ folder.label }}</span>
       <span
         v-if="folder.count"
-        class="ml-auto text-xs text-gray-400 dark:text-neutral-600"
+        class="ml-auto pl-2 text-xs tabular-nums text-gray-500 dark:text-neutral-400"
         aria-label="bookmark count"
       >{{ folder.count }}</span>
     </div>
     <ul
       v-if="hasChildren && isExpanded"
-      class="ml-3 border-l border-gray-200 dark:border-neutral-700"
+      class="ml-4 border-l border-gray-200 pl-1 dark:border-neutral-800"
       role="group"
     >
       <FolderTreeItem
@@ -61,7 +63,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import PhCaretRight from '~icons/ph/caret-right';
-import PhFolderSimpleLight from '~icons/ph/folder-simple-light';
+import PhFolder from '~icons/ph/folder-simple-fill';
 
 const props = defineProps({
   folder: {
