@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Check the version
+        run: |
+          for file in package.json manifest.chrome.json; do
+            version=$(jq -r .version "$file")
+            if [ "v$version" != "$TAG" ]; then
+              echo "::error::$file has version $version, but the tag is $TAG"
+              exit 1
+            fi
+          done
+      - run: npm ci
+      - run: npm run lint:check
+      - run: npm run test:unit
+      - run: npm run build
+      - name: Pack the extension
+        run: cd dist/chrome && zip -r "../../favbox-$TAG.zip" .
+      - name: Create a draft release
+        run: gh release create "$TAG" "favbox-$TAG.zip" --title "$TAG" --generate-notes --draft
+        env:
+          GH_TOKEN: ${{ github.token }}
