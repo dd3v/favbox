@@ -1,61 +1,62 @@
 <template>
-  <aside
-    class="flex flex-col h-full min-h-0 w-14 min-w-14 border-soft-900 bg-soft-50 shadow-inner dark:border-r dark:border-neutral-900 dark:bg-neutral-950 relative"
-  >
-    <div class="flex flex-col items-center pt-3 pb-2 shrink-0">
-      <RiBookmarkFill class="size-8 fill-black text-black dark:fill-white dark:text-white" />
-    </div>
-    <div
-      ref="indicatorRef"
-      class="absolute left-1/2 size-10 rounded-md bg-gray-400/20 transition-transform duration-500 dark:bg-neutral-800 pointer-events-none z-10"
-      :style="{ transform: `translate(-50%, ${indicatorTop}px)` }"
-    />
-    <ul class="flex-1 flex flex-col items-center justify-center gap-y-8 overflow-auto py-4 min-h-[60px] max-h-full relative z-10">
-      <li
-        v-for="(item, key) in items"
-        :key="item.key"
-        :ref="el => setMenuItemRef(el, item.name)"
-      >
-        <RouterLink
-          :key="key"
-          v-tooltip.right="{ content: item.tooltip }"
-          :to="{ name: item.name }"
-          class="relative"
-          tabindex="0"
-        >
-          <component
-            :is="item.icon"
-            class="pointer-events-none size-6 text-black dark:text-white"
-          />
-        </RouterLink>
-      </li>
-    </ul>
-    <div class="flex flex-col items-center gap-y-5 py-3 mt-auto shrink-0">
-      <AppSettings
-        v-tooltip.right="{ content: 'Settings' }"
+  <aside class="fixed bottom-4.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-x-1.5 rounded-3xl bg-white/85 p-1.5 shadow-xl ring-1 ring-black/5 backdrop-blur-xl dark:bg-neutral-900/85 dark:ring-white/10">
+    <nav
+      class="relative"
+      aria-label="Pages"
+    >
+      <div
+        v-if="activeIndex !== -1"
+        class="pointer-events-none absolute left-0 top-0 size-10 rounded-2xl bg-linear-to-b from-gray-800 to-gray-900 shadow-md shadow-black/20 inset-shadow-2xs inset-shadow-white/15 transition-transform duration-300 ease-out dark:from-neutral-100 dark:to-neutral-200 dark:shadow-black/40 dark:inset-shadow-white"
+        :style="{ transform: `translateX(calc(${activeIndex} * (100% + 0.25rem)))` }"
       />
+      <ul class="relative flex items-center gap-x-1">
+        <li
+          v-for="(item, index) in items"
+          :key="item.name"
+        >
+          <RouterLink
+            v-tooltip.top="{ content: item.tooltip }"
+            :to="{ name: item.name }"
+            class="flex size-10 items-center justify-center rounded-2xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-900"
+            :class="index === activeIndex ? 'text-white delay-100 dark:text-black' : 'text-gray-500 hover:bg-black/4 hover:text-black dark:text-neutral-400 dark:hover:bg-white/6 dark:hover:text-white'"
+          >
+            <component
+              :is="index === activeIndex ? item.activeIcon : item.icon"
+              class="size-5.5"
+              aria-hidden="true"
+            />
+            <span class="sr-only">{{ item.label }}</span>
+          </RouterLink>
+        </li>
+      </ul>
+    </nav>
+    <span
+      class="h-5 w-px shrink-0 bg-gray-200 dark:bg-neutral-700"
+      aria-hidden="true"
+    />
+    <div class="flex shrink-0 items-center gap-x-0.5 pr-1">
+      <AppSettings v-tooltip.top="{ content: 'Settings' }" />
       <a
-        v-tooltip.right="{ content: 'GitHub' }"
+        v-tooltip.top="{ content: 'GitHub' }"
         href="https://github.com/dd3v/favbox"
         target="_blank"
+        rel="noopener noreferrer"
         aria-label="GitHub repository"
+        class="flex size-8 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-gray-100 hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:ring-white"
       >
-        <IconoirGithub class="size-4 text-soft-900 hover:text-black dark:text-white dark:hover:text-white" />
+        <PhGithubLogo class="size-4.5" />
       </a>
     </div>
   </aside>
 </template>
 <script setup>
-import {
-  defineProps, ref, onMounted, onBeforeUnmount, reactive, watch, nextTick,
-} from 'vue';
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 
 import AppSettings from '@/ext/browser/components/AppSettings.vue';
-import RiBookmarkFill from '~icons/ri/bookmark-fill';
-import IconoirGithub from '~icons/iconoir/github';
+import PhGithubLogo from '~icons/ph/github-logo';
 
-defineProps({
+const props = defineProps({
   items: {
     type: Array,
     required: true,
@@ -63,42 +64,5 @@ defineProps({
 });
 
 const route = useRoute();
-const indicatorRef = ref(null);
-const indicatorTop = ref(0);
-const menuItemsRef = reactive({});
-
-const setMenuItemRef = (el, name) => {
-  menuItemsRef[name] = el;
-};
-
-const updateIndicatorPosition = () => {
-  const element = menuItemsRef[route.name];
-  const container = indicatorRef.value?.parentElement;
-  if (!element || !container) return;
-  const containerRect = container.getBoundingClientRect();
-  const targetRect = element.getBoundingClientRect();
-  const center = (targetRect.top - containerRect.top) + targetRect.height / 2;
-  indicatorTop.value = center - (indicatorRef.value.offsetHeight / 2);
-};
-
-onMounted(() => {
-  window.addEventListener('resize', updateIndicatorPosition);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateIndicatorPosition);
-});
-
-watch(() => route.name, async () => {
-  await nextTick();
-  updateIndicatorPosition();
-}, { immediate: true });
+const activeIndex = computed(() => props.items.findIndex((item) => item.name === route.name));
 </script>
-<style scoped>
-aside {
-  box-shadow: inset 0 2px 16px 0 rgba(60,60,60,0.14);
-}
-.dark aside {
-  box-shadow: none;
-}
-</style>

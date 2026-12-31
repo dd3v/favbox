@@ -5,7 +5,10 @@ import { Connection, DATA_TYPE } from 'jsstore';
 import workerInjector from 'jsstore/dist/worker_injector';
 import jsstoreWorker from 'jsstore/dist/jsstore.worker.min.js?worker';
 
+const DB_NAME = 'favbox_database_v2';
+
 let connection = null;
+let nativeDatabase = null;
 let isDbInitialized = false;
 
 const createConnection = () => {
@@ -139,7 +142,7 @@ const getDb = () => {
   };
 
   const database = {
-    name: 'favbox_database_v2',
+    name: DB_NAME,
     tables: [tblBookmarks, tblAttributes],
   };
   return database;
@@ -156,6 +159,32 @@ const useConnection = async () => {
   }
 
   return connection;
+};
+
+const openDatabase = () => new Promise((resolve, reject) => {
+  const request = indexedDB.open(DB_NAME);
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => {
+    const db = request.result;
+    db.onclose = () => { nativeDatabase = null; };
+    db.onversionchange = () => {
+      db.close();
+      nativeDatabase = null;
+    };
+    resolve(db);
+  };
+});
+
+/**
+ * Native connection to the database, for reading only.
+ * @returns {Promise<IDBDatabase>}
+ */
+export const useDatabase = () => {
+  nativeDatabase ??= useConnection().then(openDatabase).catch((e) => {
+    nativeDatabase = null;
+    throw e;
+  });
+  return nativeDatabase;
 };
 
 export default useConnection;

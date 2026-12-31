@@ -4,11 +4,14 @@
     class="relative"
   >
     <button
+      ref="buttonRef"
       v-tooltip.bottom="{ content: 'Date filter' }"
-      class="inline-flex size-9 items-center justify-center rounded-md border border-gray-400/30 bg-white text-gray-700 shadow-sm hover:bg-gray-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
+      type="button"
+      class="inline-flex size-10 items-center justify-center rounded-xl text-gray-600 transition-colors hover:bg-gray-100 hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:ring-white"
+      aria-label="Date filter"
       @click="toggleCalendar"
     >
-      <IconoirCalendar class="size-5 text-gray-700 dark:text-neutral-400" />
+      <PhCalendarBlank class="size-5" />
     </button>
     <Transition
       enter-active-class="transition duration-200 ease-out"
@@ -20,7 +23,7 @@
     >
       <div
         v-if="isOpen"
-        class="absolute right-0 z-50 mt-2 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black/5 dark:bg-neutral-900"
+        class="absolute right-0 z-50 mt-1.5 rounded-2xl bg-white p-2.5 shadow-xl ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10"
       >
         <VueDatePicker
           v-model="selectedDate"
@@ -38,9 +41,10 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { useDark } from '@vueuse/core';
+import { onKeyStroke } from '@vueuse/core';
+import { mode } from '@/composables/useAppSettings';
 import VueDatePicker from '@vuepic/vue-datepicker';
-import IconoirCalendar from '~icons/iconoir/calendar';
+import PhCalendarBlank from '~icons/ph/calendar-blank';
 
 const props = defineProps({
   modelValue: {
@@ -53,13 +57,14 @@ const emit = defineEmits(['update:modelValue']);
 
 const isOpen = ref(false);
 const rootRef = ref(null);
+const buttonRef = ref(null);
 
 const selectedDate = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value),
 });
 
-const isDarkMode = useDark();
+const isDarkMode = computed(() => mode.state.value === 'dark');
 
 const toggleCalendar = () => {
   isOpen.value = !isOpen.value;
@@ -75,6 +80,12 @@ const handleClickOutside = (event) => {
     isOpen.value = false;
   }
 };
+
+onKeyStroke('Escape', () => {
+  if (!isOpen.value) return;
+  isOpen.value = false;
+  buttonRef.value.focus();
+});
 
 onMounted(() => {
   document.addEventListener('mousedown', handleClickOutside);

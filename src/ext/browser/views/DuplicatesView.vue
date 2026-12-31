@@ -1,29 +1,24 @@
 <template>
   <div class="h-screen w-full flex flex-col">
     <AppInfiniteScroll
-      class="flex flex-col flex-1 overflow-y-auto bg-white dark:bg-black"
+      class="flex flex-1 flex-col overflow-y-auto overscroll-none scrollbar-gutter-stable"
       @scroll:end="loadMore"
     >
-      <div
-        class="sticky top-0 z-10 flex w-full flex-col  bg-white/70 p-4 backdrop-blur-sm dark:bg-black/50"
-      >
-        <div class="flex w-full items-center justify-between">
-          <span class="text-xl font-extralight text-black dark:text-white">
-            Total duplicate groups: <NumberFlow :value="total" />
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        title="Duplicates"
+        :total="total"
+      />
       <div
         v-if="loading || groups.length === 0"
         class="flex flex-1 flex-col items-center justify-center p-5"
       >
         <AppSpinner v-if="loading" />
-        <div
+        <AppEmpty
           v-else
-          class="text-2xl text-black dark:text-white"
-        >
-          🚀 No duplicate bookmarks found.
-        </div>
+          :icon="PhCopy"
+          title="No duplicates"
+          description="Every bookmark leads to its own page."
+        />
       </div>
       <TransitionGroup
         v-show="groups.length > 0"
@@ -35,51 +30,38 @@
         leave-to-class="opacity-0"
         move-class="transition-transform duration-200 ease-out"
         tag="div"
-        class="flex flex-col gap-y-4 p-4"
+        class="grid w-full grid-cols-1 items-start gap-x-5 gap-y-7 px-4 pt-2 xl:grid-cols-2 3xl:grid-cols-3 pb-24"
       >
-        <div
+        <section
           v-for="group in groups"
           :key="group.url"
-          class="rounded-md border border-solid bg-white shadow-xs dark:border-neutral-900 dark:bg-neutral-950 mb-3"
         >
-          <div class="flex items-center justify-between w-full p-3 pb-0">
-            <div class="flex items-center gap-x-2">
-              <AppBadge color="gray">
-                {{ group.count }}
-              </AppBadge>
-              <span class="text-xs text-gray-900 dark:text-white truncate w-full">
-                <a
-                  :href="group.url"
-                  class="block max-w-xs md:max-w-md lg:max-w-2xl truncate hover:underline focus:underline"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :title="group.url"
-                >
-                  {{ group.url }}
-                </a>
-              </span>
-            </div>
-          </div>
-          <div class="flex flex-col gap-y-3 p-3 pt-2">
+          <h2 class="flex items-baseline gap-x-2 px-2 pb-1 text-ui">
+            <span class="shrink-0 font-medium text-black dark:text-white">{{ group.bookmarks.length }} copies</span>
+            <span
+              class="truncate text-xs text-gray-500 dark:text-neutral-400"
+              :title="group.url"
+            >{{ group.url }}</span>
+          </h2>
+          <ul>
             <DuplicateCard
               v-for="bookmark in group.bookmarks"
               :key="bookmark.id"
               :bookmark="bookmark"
               @onDelete="onDelete"
             />
-          </div>
-        </div>
+          </ul>
+        </section>
       </TransitionGroup>
     </AppInfiniteScroll>
     <AppConfirmation
       ref="confirmation"
-      show-remember
     >
       <template #title>
-        Delete bookmark
+        Delete this copy?
       </template>
       <template #description>
-        Are you sure you want to delete this bookmark? This action cannot be undone. Removing the bookmark from FavBox will also delete it from your browser.
+        Only this copy will be deleted, the others stay. It will also disappear from your browser. This cannot be undone.
       </template>
       <template #cancel>
         Cancel
@@ -93,23 +75,23 @@
 
 <script setup>
 import { ref, onMounted, useTemplateRef } from 'vue';
+import { useDebounceFn } from '@vueuse/core';
 import { notify } from 'notiwind';
 import { PAGINATION_LIMIT, NOTIFICATION_DURATION } from '@/constants/app';
 import BookmarkStorage from '@/storage/bookmark';
 import AppInfiniteScroll from '@/components/app/AppInfiniteScroll.vue';
 import AppSpinner from '@/components/app/AppSpinner.vue';
-import AppBadge from '@/components/app/AppBadge.vue';
+import AppEmpty from '@/components/app/AppEmpty.vue';
+import PageHeader from '@/ext/browser/components/PageHeader.vue';
 import DuplicateCard from '@/ext/browser/components/card/DuplicateCard.vue';
 import AppConfirmation from '@/components/app/AppConfirmation.vue';
-import NumberFlow from '@number-flow/vue';
-import { skipDeleteConfirmation } from '@/composables/useAppSettings';
+import PhCopy from '~icons/ph/copy';
 
 const bookmarkStorage = new BookmarkStorage();
 
 const loading = ref(true);
 const groups = ref([]);
 const total = ref(0);
-const deletedGroupsCount = ref(0);
 const confirmationRef = useTemplateRef('confirmation');
 
 const load = async () => {
@@ -131,15 +113,19 @@ const loadMore = async () => {
   if (loadingMore) return;
   loadingMore = true;
   try {
-    const offset = groups.value.length + deletedGroupsCount.value;
-    const result = await bookmarkStorage.getDuplicatesGrouped(offset, PAGINATION_LIMIT);
-    groups.value.push(...result.groups);
+    const offset = groups.value.length;
+    const more = await bookmarkStorage.getDuplicatesGrouped(offset, PAGINATION_LIMIT);
+    if (offset === groups.value.length) groups.value.push(...more.groups);
   } catch (error) {
     console.error('Error loading more duplicates:', error);
   } finally {
     loadingMore = false;
   }
 };
+
+const refill = useDebounceFn(() => {
+  if (groups.value.length < Math.min(PAGINATION_LIMIT, total.value)) loadMore();
+}, 1000);
 
 const findBookmarkInGroups = (bookmarkId) => {
   for (let i = 0; i < groups.value.length; i++) {
@@ -156,45 +142,23 @@ const removeBookmarkFromGroup = (groupIndex, bookmarkIndex) => {
   const group = groups.value[groupIndex];
   group.bookmarks.splice(bookmarkIndex, 1);
 
-  const isGroupEmpty = group.bookmarks.length <= 1;
-  if (isGroupEmpty) {
+  if (group.bookmarks.length <= 1) {
     groups.value.splice(groupIndex, 1);
     total.value -= 1;
-    deletedGroupsCount.value += 1;
-  }
-  return isGroupEmpty;
-};
-
-const loadOneMoreGroup = async () => {
-  const offset = groups.value.length + deletedGroupsCount.value;
-  if (offset >= total.value) return;
-
-  const result = await bookmarkStorage.getDuplicatesGrouped(offset, 1);
-  if (result.groups.length > 0) {
-    groups.value.push(result.groups[0]);
   }
 };
 
 const onDelete = async (bookmark) => {
-  if (!skipDeleteConfirmation.value) {
-    if (await confirmationRef.value.request() === false) return;
-    if (confirmationRef.value.remember) {
-      skipDeleteConfirmation.value = true;
-    }
-  }
+  if (!await confirmationRef.value.request()) return;
 
   try {
-    const id = String(bookmark.id);
-    await browser.bookmarks.remove(id);
+    await browser.bookmarks.remove(String(bookmark.id));
 
     const location = findBookmarkInGroups(bookmark.id);
     if (!location) return;
 
-    const groupRemoved = removeBookmarkFromGroup(location.groupIndex, location.bookmarkIndex);
-    if (groupRemoved) {
-      await loadOneMoreGroup();
-    }
-
+    removeBookmarkFromGroup(location.groupIndex, location.bookmarkIndex);
+    refill();
     notify({ group: 'default', text: 'Bookmark deleted.' }, NOTIFICATION_DURATION);
   } catch (error) {
     console.error('Error deleting bookmark:', error);

@@ -34,7 +34,7 @@ export function extractTags(string) {
     return [];
   }
   return parts[1]
-    .split(/(?=#)/)
+    .split(/(?=#\S)|\s(?=#)/)
     .map((tag) => tag.trim().replace(/^#/, ''))
     .filter((tag) => tag && tag.length > 0 && !/^\uFE0F+$/.test(tag));
 }

@@ -1,175 +1,129 @@
 <template>
-  <div
-    role="combobox"
-    :aria-expanded="showSuggestionContainer"
-    aria-haspopup="listbox"
-    aria-controls="tag-suggestion-list"
-    tabindex="0"
-    @click="focus"
-    @keydown.enter="focus"
+  <Combobox
+    as="div"
+    class="relative"
+    :model-value="null"
+    @update:model-value="add"
   >
-    <div
-      class="flex min-h-9 w-full flex-wrap items-center gap-1 whitespace-normal rounded-md border border-gray-200 bg-white px-2 py-1 shadow-sm focus-within:border-gray-300 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white focus-within:dark:border-neutral-700"
-      aria-label="Tag input"
+    <AppField
+      :icon="PhTag"
+      class="cursor-text"
+      @click="focus"
     >
-      <AppBadge
-        v-for="(value, index) in tags"
-        :key="index"
-        closable
-        :data-tag="value"
-        @on-close="remove(index)"
-      >
-        <span class="whitespace-nowrap text-xs">{{ value }}</span>
-      </AppBadge>
-      <input
-        ref="inputRef"
-        v-model="tag"
-        class="min-w-[20%] flex-1 appearance-none border-0 bg-transparent px-1 py-0 text-xs placeholder:text-xs focus:outline-none focus:ring-0"
-        type="text"
-        maxlength="25"
-        :placeholder="tags.length ? '' : placeholder"
-        aria-label="Tag input"
-        @keydown.enter.prevent="add"
-        @keydown.delete="removeLast"
-        @keydown.arrow-up.prevent="arrowUp"
-        @keydown.arrow-down.prevent="arrowDown"
-        @keydown.escape="hideSuggestions"
-      >
-    </div>
-    <transition
-      enter-active-class="transition duration-200 ease-out"
-      enter-from-class="translate-y-1 opacity-0"
-      enter-to-class="translate-y-0 opacity-100"
-      leave-active-class="transition duration-150 ease-in"
-      leave-from-class="translate-y-0 opacity-100"
-      leave-to-class="translate-y-1 opacity-0"
-    >
-      <div
-        v-if="showSuggestionContainer"
-        id="tag-suggestion-list"
-        class="z-10 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white text-xs shadow-lg ring-1 ring-black/5 focus:outline-none dark:bg-neutral-900 dark:text-neutral-400"
-        role="listbox"
-      >
-        <ul>
-          <li
-            v-for="(suggestion, index) in filteredSuggestions"
-            :id="`suggestion-${index}`"
-            :key="index"
-            ref="suggestionRef"
-            class="block cursor-pointer px-4 py-2 hover:bg-gray-100 dark:hover:bg-neutral-800"
-            :class="{'bg-neutral-100 dark:bg-neutral-800': highlightedSuggestionIndex === index }"
-            role="option"
-            :aria-selected="highlightedSuggestionIndex === index"
-            tabindex="-1"
-            @click="add"
-            @mouseenter="highlightedSuggestionIndex = index"
-            @focus="highlightedSuggestionIndex = index"
-            @focusin="highlightedSuggestionIndex = index"
-            @keydown.enter="add"
-            @keydown.space.prevent="add"
-          >
-            <div class="inline-flex items-center gap-x-1 dark:text-white">
-              <PhHashStraightLight class="size-4" />
-              <span>{{ suggestion }}</span>
-            </div>
-          </li>
-        </ul>
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-1.25">
+        <AppTag
+          v-for="tag in tags"
+          :key="tag"
+          flat
+          closable
+          @on-close="remove(tag)"
+        >
+          {{ tag }}
+        </AppTag>
+        <ComboboxInput
+          ref="inputRef"
+          class="field-sizing-content h-6 min-w-8 max-w-full grow border-0 bg-transparent p-0 text-ui placeholder:text-gray-500 focus:outline-none focus:ring-0 dark:placeholder:text-neutral-400"
+          maxlength="25"
+          autocomplete="off"
+          aria-label="Tags"
+          :placeholder="tags.length ? '' : placeholder"
+          :display-value="() => query"
+          @change="query = $event.target.value"
+          @keydown.enter.prevent="addTyped"
+          @keydown.backspace="removeLast"
+          @blur="add(query.trim())"
+        />
+        <span
+          v-if="query && isFull"
+          class="shrink-0 text-xs text-gray-500 dark:text-neutral-400"
+        >{{ max }} tags at most</span>
       </div>
-    </transition>
-  </div>
+    </AppField>
+    <div
+      v-if="options.length"
+      class="absolute inset-x-0 top-full z-10 pb-3 pt-1"
+    >
+      <ComboboxOptions
+        class="rounded-xl bg-white p-1.5 text-ui text-gray-700 shadow-xl ring-1 ring-black/5 focus:outline-none dark:bg-neutral-900 dark:text-neutral-300 dark:ring-white/10"
+      >
+        <ComboboxOption
+          v-for="(tag, index) in options"
+          :key="tag"
+          v-slot="{ active }"
+          as="template"
+          :value="tag"
+          :order="index"
+        >
+          <li
+            class="flex h-8 cursor-pointer items-center gap-x-2 rounded-lg px-2"
+            :class="{ 'bg-gray-200/60 text-black dark:bg-neutral-800 dark:text-white': active }"
+          >
+            <span class="truncate">{{ tag }}</span>
+            <span
+              v-if="!suggestions.includes(tag)"
+              class="ml-auto shrink-0 text-xs text-gray-500 dark:text-neutral-400"
+            >New tag</span>
+          </li>
+        </ComboboxOption>
+      </ComboboxOptions>
+    </div>
+  </Combobox>
 </template>
 
 <script setup>
+import { computed, ref, useTemplateRef } from 'vue';
 import {
-  ref, computed, watch, onMounted, onUnmounted, nextTick,
-} from 'vue';
-import AppBadge from '@/components/app/AppBadge.vue';
-import PhHashStraightLight from '~icons/ph/hash-straight-light';
+  Combobox, ComboboxInput, ComboboxOption, ComboboxOptions,
+} from '@headlessui/vue';
+import AppField from '@/components/app/AppField.vue';
+import AppTag from '@/components/app/AppTag.vue';
+import PhTag from '~icons/ph/tag';
+
+const VISIBLE_OPTIONS = 5;
 
 const props = defineProps({
   max: { type: Number, default: 5 },
   placeholder: { type: String, default: 'Enter a tag' },
-  modelValue: { type: Array, default: () => [] },
   suggestions: { type: Array, default: () => [] },
 });
+const tags = defineModel({ type: Array, default: () => [] });
 
-const showSuggestionContainer = ref(false);
-const highlightedSuggestionIndex = ref(-1);
-const inputRef = ref(null);
-const emit = defineEmits(['update:modelValue']);
-const tag = ref('');
-const suggestionRef = ref([]);
+const query = ref('');
+const inputRef = useTemplateRef('inputRef');
+const isFull = computed(() => tags.value.length >= props.max);
 
-const tags = computed({
-  get: () => props.modelValue,
-  set: (value) => emit('update:modelValue', value),
+const findSimilar = (text) => {
+  const position = (tag) => tag.toLowerCase().indexOf(text.toLowerCase());
+  return props.suggestions
+    .filter((tag) => position(tag) !== -1)
+    .sort((a, b) => position(a) - position(b));
+};
+
+const options = computed(() => {
+  const text = query.value.trim();
+  if (!text || isFull.value) return [];
+  return [...new Set([text, ...findSimilar(text)])]
+    .filter((tag) => !tags.value.includes(tag))
+    .slice(0, VISIBLE_OPTIONS);
 });
 
-const focus = () => {
-  nextTick(() => {
-    if (inputRef.value) {
-      inputRef.value.focus();
-    }
-  });
+const focus = () => inputRef.value.el.focus();
+
+const add = (tag) => {
+  if (tag && !isFull.value && !tags.value.includes(tag)) tags.value = [...tags.value, tag];
+  query.value = '';
 };
 
-const remove = (index) => {
-  tags.value.splice(index, 1);
+const addTyped = (event) => {
+  if (!event.isComposing) add(query.value.trim());
 };
 
-const removeLast = () => {
-  if (!tag.value) tags.value.pop();
+const remove = (tag) => {
+  tags.value = tags.value.filter((item) => item !== tag);
+  focus();
 };
 
-const filteredSuggestions = computed(() => (tag.value === '' ? [] : props.suggestions.filter((suggestion) => suggestion.toLowerCase().includes(tag.value.toLowerCase()))));
-
-const add = () => {
-  const value = highlightedSuggestionIndex.value !== -1
-    ? filteredSuggestions.value[highlightedSuggestionIndex.value]
-    : tag.value;
-
-  if (value && !tags.value.includes(value) && tags.value.length < props.max) {
-    tags.value.push(value);
-  }
-  tag.value = '';
-  showSuggestionContainer.value = false;
+const removeLast = (event) => {
+  if (!query.value && !event.isComposing) tags.value = tags.value.slice(0, -1);
 };
-
-const scrollIntoView = () => {
-  const currentElement = suggestionRef.value[highlightedSuggestionIndex.value];
-  if (currentElement) {
-    currentElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-};
-
-const arrowUp = () => {
-  if (highlightedSuggestionIndex.value !== 0) {
-    highlightedSuggestionIndex.value -= 1;
-    scrollIntoView();
-  }
-};
-
-const arrowDown = () => {
-  if (filteredSuggestions.value.length > highlightedSuggestionIndex.value + 1) {
-    highlightedSuggestionIndex.value += 1;
-    scrollIntoView();
-  }
-};
-
-const hideSuggestions = () => {
-  showSuggestionContainer.value = false;
-};
-
-watch(tag, () => {
-  highlightedSuggestionIndex.value = -1;
-  showSuggestionContainer.value = tag.value && filteredSuggestions.value.length > 0;
-});
-
-onMounted(() => {
-  document.addEventListener('click', hideSuggestions);
-});
-
-onUnmounted(() => {
-  document.removeEventListener('click', hideSuggestions);
-});
 </script>

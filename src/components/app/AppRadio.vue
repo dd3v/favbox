@@ -1,7 +1,7 @@
 <template>
   <label
     :for="inputId"
-    class="group flex cursor-pointer items-center gap-x-2"
+    class="relative flex h-8 w-full cursor-pointer items-center gap-x-2 rounded-lg px-2 text-ui text-gray-700 transition-colors hover:bg-gray-100 has-checked:bg-gray-200/60 has-checked:text-black has-focus-visible:ring-2 has-focus-visible:ring-gray-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:has-checked:bg-neutral-800 dark:has-checked:text-white dark:has-focus-visible:ring-white"
   >
     <input
       :id="inputId"
@@ -9,14 +9,18 @@
       type="radio"
       :name="name"
       :value="value"
-      :aria-label="label"
-      class="size-4 rounded-full border-gray-300 text-black focus:ring-0 dark:border-neutral-700 dark:bg-neutral-800 dark:checked:bg-black dark:focus:ring-offset-gray-800"
+      class="peer sr-only"
     >
-    <span class="text-xs text-black dark:text-white">{{ label }}</span>
+    <span class="truncate">{{ label }}</span>
+    <PhCheck
+      class="ml-auto hidden size-3.5 shrink-0 peer-checked:block"
+      aria-hidden="true"
+    />
   </label>
 </template>
 <script setup>
 import { useId } from 'vue';
+import PhCheck from '~icons/ph/check-bold';
 
 const model = defineModel({ type: String, required: true });
 defineProps({

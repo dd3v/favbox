@@ -32,27 +32,6 @@ export default class AttributeStorage {
     });
   }
 
-  async filterByKeyAndValue(key, value, skip, limit = 50) {
-    const connection = await useConnection();
-    const whereConditions = [{ key }];
-    if (value) {
-      whereConditions.push({
-        value: { regex: new RegExp(escapeRegExp(value), 'i') },
-      });
-    }
-    return connection.select({
-      from: 'attributes',
-      distinct: true,
-      limit,
-      skip,
-      where: whereConditions,
-      order: {
-        by: 'value',
-        type: 'asc',
-      },
-    });
-  }
-
   getAttributesFromBookmark(bookmark) {
     const { domain = '', tags = [], keywords = [] } = bookmark;
     const isValid = (v) => typeof v === 'string' && v.trim().length > 0;

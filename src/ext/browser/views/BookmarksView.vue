@@ -1,36 +1,31 @@
 <template>
-  <div class="flex w-full overflow-y-hidden dark:bg-black">
+  <div class="flex w-full overflow-y-hidden">
     <!-- Sidebar with Tailwind responsive classes -->
-    <div class="hidden md:block w-68 max-w-68 flex-shrink-0 transition-all duration-300 ease-in-out">
-      <div class="flex h-screen w-full max-w-64 flex-col border-r border-soft-400 bg-white p-2 dark:border-neutral-800 dark:bg-black transition-all duration-300 ease-in-out">
+    <div class="hidden w-68 shrink-0 pl-4 md:block">
+      <div class="flex h-screen w-full flex-col pr-2 pt-3">
         <TabGroup>
-          <TabList class="mb-2 flex gap-1 rounded-md bg-gray-100 p-1 dark:bg-neutral-900">
+          <TabList
+            v-slot="{ selectedIndex }"
+            class="relative mb-2 flex h-10 shrink-0 rounded-xl bg-gray-100 p-1 dark:bg-neutral-900"
+          >
+            <span
+              class="absolute inset-y-1 left-1 right-1/2 rounded-lg bg-white shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none dark:bg-neutral-700/70"
+              :class="{ 'translate-x-full': selectedIndex === 1 }"
+            />
             <Tab
-              v-slot="{ selected }"
-              class="w-full focus:outline-none"
+              v-for="name in ['Filters', 'Folders']"
+              :key="name"
+              class="relative w-full rounded-lg text-ui font-medium text-gray-500 transition-colors duration-300 hover:text-black focus:outline-none focus-visible:ring-gray-900 in-data-headlessui-focus-visible:focus-visible:ring-2 aria-selected:text-black dark:text-neutral-400 dark:hover:text-white dark:focus-visible:ring-white dark:aria-selected:text-white"
             >
-              <div
-                :class="selected ? 'bg-white shadow-sm dark:bg-neutral-800' : 'hover:bg-gray-200 dark:hover:bg-neutral-700'"
-                class="rounded-md px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors dark:text-neutral-300"
-              >
-                Search
-              </div>
-            </Tab>
-            <Tab
-              v-slot="{ selected }"
-              class="w-full focus:outline-none"
-            >
-              <div
-                :class="selected ? 'bg-white shadow-sm dark:bg-neutral-800' : 'hover:bg-gray-200 dark:hover:bg-neutral-700'"
-                class="rounded-md px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors dark:text-neutral-300"
-              >
-                Folders
-              </div>
+              {{ name }}
             </Tab>
           </TabList>
 
-          <TabPanels class="flex-1 overflow-hidden">
-            <TabPanel class="flex h-full flex-col">
+          <TabPanels class="-mr-2 flex-1 overflow-hidden">
+            <TabPanel
+              :tab-index="-1"
+              class="flex h-full flex-col transition-opacity duration-200 ease-out starting:opacity-0"
+            >
               <AttributeList
                 v-model="bookmarksQuery"
                 v-model:sort="attributesSort"
@@ -41,7 +36,10 @@
               />
             </TabPanel>
 
-            <TabPanel class="h-full overflow-hidden">
+            <TabPanel
+              :tab-index="-1"
+              class="h-full overflow-hidden transition-opacity duration-200 ease-out starting:opacity-0"
+            >
               <FolderTree
                 v-model="bookmarksQuery"
                 :folders="folderTree"
@@ -54,24 +52,25 @@
 
     <AppInfiniteScroll
       ref="scroll"
-      class="flex h-screen w-full flex-col overflow-y-auto"
-      @scroll:end="() => loadMore(bookmarksList.length)"
+      class="flex h-screen w-full flex-col overflow-y-auto overscroll-none scrollbar-gutter-stable"
+      @scroll:end="loadMore"
+      @scroll.passive="onScroll"
     >
-      <div class="sticky top-0 z-10 flex w-full flex-row flex-wrap items-center gap-2 bg-white/70 pb-3 pt-2 px-2 backdrop-blur-sm sm:gap-x-3 dark:bg-black/70">
+      <div class="sticky top-0 z-20 flex w-full items-center gap-2 bg-white/75 px-4 py-3 backdrop-blur-md dark:bg-black/70">
         <SearchTerm
           ref="search"
           v-model="bookmarksQuery"
           :placeholder="bookmarksTotalPlaceholder"
           class="flex-1 min-w-0"
         />
-        <div class="flex shrink-0 gap-x-2 sm:gap-x-3">
+        <div class="flex shrink-0 gap-x-2">
           <ViewMode
-            v-model="viewMode"
-            v-tooltip.bottom="{ content: 'Display mode' }"
+            :model-value="viewMode"
+            @update:model-value="switchView"
           />
           <SortDirection
             v-model="bookmarksSort"
-            v-tooltip.bottom="{ content: 'Sort direction' }"
+            v-tooltip.bottom="{ content: bookmarksSort === 'desc' ? 'Newest first' : 'Oldest first' }"
           />
           <DatePicker v-model="selectedDate" />
         </div>
@@ -82,28 +81,43 @@
       >
         <AppSpinner class="size-12" />
       </div>
-      <div
-        v-else-if="bookmarksIsEmpty && !loading"
-        class="flex flex-1 flex-col items-center justify-center p-5"
+      <AppEmpty
+        v-else-if="bookmarksIsEmpty && bookmarksQuery.length"
+        :icon="PhMagnifyingGlass"
+        title="Nothing found"
+        description="Try another word or remove one of the filters."
       >
-        <span class="px-4 text-center text-lg font-thin text-black sm:text-2xl dark:text-white">
-          🔍 No bookmarks match your search. Try changing the filters or keywords.
-        </span>
-      </div>
+        <AppButton
+          title="Clear filters"
+          aria-label="Clear filters"
+          @click="bookmarksQuery = []"
+        >
+          Clear filters
+        </AppButton>
+      </AppEmpty>
+      <AppEmpty
+        v-else-if="bookmarksIsEmpty"
+        :icon="PhBookmarkSimple"
+        title="No bookmarks yet"
+        description="Save any page in your browser, and it will appear here."
+      />
       <BookmarkLayout
         v-if="!loading"
-        class="p-2"
+        class="px-4 pb-24"
+        :bookmarks="bookmarksList"
         :display-type="viewMode"
       >
-        <BookmarkCard
-          v-for="bookmark in bookmarksList"
-          :key="bookmark.id"
-          :display-type="viewMode"
-          :bookmark="bookmark"
-          @on-remove="handleRemove"
-          @on-edit="handleEdit"
-          @on-pin="handlePin"
-        />
+        <template #default="{ bookmark }">
+          <BookmarkCard
+            :data-id="bookmark.id"
+            :display-type="viewMode"
+            :bookmark="bookmark"
+            class="scroll-mt-16"
+            @on-remove="handleRemove"
+            @on-edit="handleEdit"
+            @on-pin="handlePin"
+          />
+        </template>
       </BookmarkLayout>
     </AppInfiniteScroll>
 
@@ -123,9 +137,7 @@
     </AppDrawer>
     <BookmarksSync @on-sync="refresh" />
     <AppConfirmation
-      key="delete"
       ref="deleteConfirmation"
-      show-remember
     >
       <template #title>
         Delete bookmark
@@ -141,44 +153,30 @@
         Delete
       </template>
     </AppConfirmation>
-    <AppConfirmation
-      key="screenshot"
-      ref="screenshotRef"
-    >
-      <template #title>
-        Take a screenshot
-      </template>
-      <template #description>
-        The browser extension will open a new tab, wait for the page to load, then capture a screenshot and save the
-        current preview.
-      </template>
-      <template #cancel>
-        Cancel
-      </template>
-      <template #confirm>
-        Ok
-      </template>
-    </AppConfirmation>
   </div>
 </template>
 
 <script setup>
 import {
-  reactive, ref, onMounted, onUnmounted, computed, useTemplateRef, watch,
+  nextTick, reactive, ref, onMounted, onUnmounted, computed, useTemplateRef, watch,
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { notify } from 'notiwind';
-import { useStorage, useDebounceFn } from '@vueuse/core';
+import { useDebounceFn, useEventListener, useStorage } from '@vueuse/core';
 import { PAGINATION_LIMIT, NOTIFICATION_DURATION } from '@/constants/app';
 import { TabGroup, TabList, Tab, TabPanels, TabPanel } from '@headlessui/vue';
+import AppButton from '@/components/app/AppButton.vue';
 import AppDrawer from '@/components/app/AppDrawer.vue';
+import AppEmpty from '@/components/app/AppEmpty.vue';
 import AppSpinner from '@/components/app/AppSpinner.vue';
 import AttributeList from '@/ext/browser/components/AttributeList.vue';
 import FolderTree from '@/ext/browser/components/FolderTree.vue';
 import BookmarkStorage from '@/storage/bookmark';
 import AttributeStorage from '@/storage/attribute';
 
-import { getFolderTree } from '@/services/browserBookmarks';
+import { getFolderIds, getFolderTree } from '@/services/browserBookmarks';
+import { formatDay } from '@/services/date';
+import { joinTitleAndTags } from '@/services/tags';
 import SearchTerm from '@/ext/browser/components/SearchTerm.vue';
 import ViewMode from '@/ext/browser/components/ViewMode.vue';
 import BookmarkLayout from '@/ext/browser/components/BookmarkLayout.vue';
@@ -189,7 +187,8 @@ import AppConfirmation from '@/components/app/AppConfirmation.vue';
 import BookmarkForm from '@/ext/browser/components/BookmarkForm.vue';
 import SortDirection from '@/ext/browser/components/SortDirection.vue';
 import DatePicker from '@/ext/browser/components/DatePicker.vue';
-import { skipDeleteConfirmation } from '@/composables/useAppSettings';
+import PhBookmarkSimple from '~icons/ph/bookmark-simple';
+import PhMagnifyingGlass from '~icons/ph/magnifying-glass';
 
 const bookmarkStorage = new BookmarkStorage();
 const attributeStorage = new AttributeStorage();
@@ -200,11 +199,10 @@ const router = useRouter();
 const drawerRef = useTemplateRef('drawer');
 const scrollRef = useTemplateRef('scroll');
 const deleteConfirmationRef = useTemplateRef('deleteConfirmation');
-const screenshotRef = useTemplateRef('screenshotRef');
 const searchRef = useTemplateRef('search');
 
 const viewMode = useStorage('viewMode', 'masonry');
-const loading = ref(false);
+const loading = ref(true);
 
 // Reactive state for bookmarks
 const bookmarksList = ref([]);
@@ -221,33 +219,71 @@ const attributesList = ref([]);
 const folderTree = ref([]);
 
 const bookmarksEditState = reactive({
+  original: null,
   bookmark: null,
   folders: [],
   tags: [],
 });
 
-const bookmarksIsEmpty = computed(() => bookmarksList.value.length === 0 && !loading.value);
-const bookmarksTotalPlaceholder = computed(() => (bookmarksQuery.value.length ? '' : `🚀 Total: ${bookmarksTotal.value}. Search: tag:important domain:example.com`));
+const searchQuery = computed(() => bookmarksQuery.value.flatMap((item) => (
+  item.key === 'folder' ? getFolderIds(folderTree.value, item.value).map((value) => ({ key: 'folder', value })) : item
+)));
 
+const bookmarksIsEmpty = computed(() => bookmarksList.value.length === 0 && !loading.value);
+const bookmarksTotalPlaceholder = computed(() => {
+  if (bookmarksQuery.value.length) return '';
+  return bookmarksTotal.value ? `Search ${bookmarksTotal.value} bookmarks, or type tag:vue` : 'Search bookmarks';
+});
+
+const fillWindow = () => {
+  if (bookmarksList.value.length >= PAGINATION_LIMIT) scrollRef.value?.fill();
+};
+useEventListener('resize', useDebounceFn(fillWindow, 200));
+
+const switchView = async (mode) => {
+  const scroller = scrollRef.value.scrollRef;
+  const topBar = scroller.firstElementChild.offsetHeight;
+  const card = scroller.scrollTop > 0
+    && [...scroller.querySelectorAll('[data-id]')].find((item) => item.getBoundingClientRect().top >= topBar);
+  viewMode.value = mode;
+  await nextTick();
+  if (card) scroller.querySelector(`[data-id="${card.dataset.id}"]`).scrollIntoView();
+  else scrollRef.value.scrollUp();
+  fillWindow();
+};
+
+const search = (skip, limit) => bookmarkStorage.search(searchQuery.value, skip, limit, bookmarksSort.value);
+
+let searchId = 0;
+let isOutdated = false;
 const load = async () => {
+  searchId += 1;
+  const id = searchId;
   try {
-    loading.value = true;
-    bookmarksList.value = await bookmarkStorage.search(bookmarksQuery.value, 0, PAGINATION_LIMIT, bookmarksSort.value);
+    const bookmarks = await search(0, PAGINATION_LIMIT);
+    if (id !== searchId) return;
+    isOutdated = false;
+    bookmarksList.value = bookmarks;
+    loading.value = false;
+    scrollRef.value?.scrollUp();
+    fillWindow();
   } catch (e) {
     console.error(e);
     notify({ group: 'error', text: 'Error loading bookmarks.' }, NOTIFICATION_DURATION);
-  } finally {
-    loading.value = false;
   }
 };
 
 let loadingMore = false;
-const loadMore = async (skip) => {
+const loadMore = async () => {
   if (loadingMore) return;
   loadingMore = true;
+  const list = bookmarksList.value;
   try {
-    const more = await bookmarkStorage.search(bookmarksQuery.value, skip, PAGINATION_LIMIT, bookmarksSort.value);
-    bookmarksList.value.push(...more);
+    const more = await search(list.length, PAGINATION_LIMIT);
+    if (more.length && list === bookmarksList.value) {
+      list.push(...more);
+      fillWindow();
+    }
   } catch (e) {
     console.error(e);
     notify({ group: 'error', text: 'Error loading bookmarks.' }, NOTIFICATION_DURATION);
@@ -256,34 +292,28 @@ const loadMore = async (skip) => {
   }
 };
 
-const refresh = async () => {
-  try {
-    const [attrs, folders, total, bookmarks] = await Promise.all([
-      attributeStorage.search(attributesIncludes, ...attributesSort.value.split(':'), attributesTerm.value, 0, PAGINATION_LIMIT),
-      getFolderTree(),
-      bookmarkStorage.total(),
-      bookmarkStorage.search(bookmarksQuery.value, 0, Math.max(PAGINATION_LIMIT, bookmarksList.value.length), bookmarksSort.value),
-    ]);
-    attributesList.value = attrs;
-    folderTree.value = folders;
-    bookmarksTotal.value = total;
-    bookmarksList.value = bookmarks;
-  } catch (error) {
-    console.error('Error refreshing bookmarks:', error);
-    notify({ group: 'error', text: 'Failed to refresh bookmarks.' }, NOTIFICATION_DURATION);
-  }
+const loadMeta = async () => {
+  const [attrs, folders, total] = await Promise.all([
+    attributeStorage.search(attributesIncludes, ...attributesSort.value.split(':'), attributesTerm.value, 0, PAGINATION_LIMIT),
+    getFolderTree(),
+    bookmarkStorage.total(),
+  ]);
+  attributesList.value = attrs;
+  folderTree.value = folders;
+  bookmarksTotal.value = total;
 };
 
-const refreshMeta = async () => {
+const refresh = async ({ withList = true } = {}) => {
+  const id = searchId;
   try {
-    const [attrs, folders, total] = await Promise.all([
-      attributeStorage.search(attributesIncludes, ...attributesSort.value.split(':'), attributesTerm.value, 0, PAGINATION_LIMIT),
-      getFolderTree(),
-      bookmarkStorage.total(),
+    const [bookmarks] = await Promise.all([
+      withList ? search(0, Math.max(PAGINATION_LIMIT, bookmarksList.value.length)) : null,
+      loadMeta(),
     ]);
-    attributesList.value = attrs;
-    folderTree.value = folders;
-    bookmarksTotal.value = total;
+    if (bookmarks && id === searchId) {
+      bookmarksList.value = bookmarks;
+      fillWindow();
+    }
   } catch (error) {
     console.error('Error refreshing bookmarks:', error);
     notify({ group: 'error', text: 'Failed to refresh bookmarks.' }, NOTIFICATION_DURATION);
@@ -313,41 +343,22 @@ const loadAttributes = useDebounceFn(async ({ skip = 0, limit = PAGINATION_LIMIT
 }, 100);
 
 const handleRemove = async (bookmark) => {
-  if (!skipDeleteConfirmation.value) {
-    if (await deleteConfirmationRef.value.request() === false) {
-      return;
-    }
-    if (deleteConfirmationRef.value.remember) {
-      skipDeleteConfirmation.value = true;
-    }
-  }
-  let removed = false;
+  if (!await deleteConfirmationRef.value.request()) return;
   try {
     const id = bookmark.id.toString();
     await browser.bookmarks.remove(id);
     bookmarksList.value = bookmarksList.value.filter((item) => item.id.toString() !== id);
-    removed = true;
     notify({ group: 'default', text: 'Bookmark successfully removed!' }, NOTIFICATION_DURATION);
     console.log(`Bookmark ${id} successfully removed`);
   } catch (error) {
     console.error('Error removing bookmark:', error);
     notify({ group: 'error', text: 'Failed to remove bookmark. Please try again.' }, NOTIFICATION_DURATION);
   }
-
-  if (!removed) return;
-
-  try {
-    if (bookmarksList.value.length < PAGINATION_LIMIT) {
-      const more = await bookmarkStorage.search(bookmarksQuery.value, bookmarksList.value.length, 1, bookmarksSort.value);
-      if (more.length) bookmarksList.value.push(...more);
-    }
-  } catch (e) {
-    console.error('Error loading additional bookmarks after removal:', e);
-  }
 };
 
 const handleEdit = async (bookmark) => {
   try {
+    bookmarksEditState.original = bookmark;
     bookmarksEditState.bookmark = JSON.parse(JSON.stringify(bookmark));
     drawerRef.value.open();
     const [tags, folders] = await Promise.all([bookmarkStorage.getTags(), getFolderTree()]);
@@ -375,8 +386,14 @@ const handlePin = (bookmark) => {
 const handleSubmit = async (data) => {
   try {
     const id = String(data.id);
-    await browser.bookmarks.update(id, { title: data.browserTitle });
-    await browser.bookmarks.move(id, { parentId: String(data.folderId) });
+    const { original } = bookmarksEditState;
+    // move() puts the bookmark at the end, even in the same folder
+    if (data.browserTitle !== joinTitleAndTags(original.title, original.tags)) {
+      await browser.bookmarks.update(id, { title: data.browserTitle });
+    }
+    if (String(data.folderId) !== String(original.folderId)) {
+      await browser.bookmarks.move(id, { parentId: String(data.folderId) });
+    }
     const bookmark = bookmarksList.value.find((item) => item.id === id);
     if (bookmark) {
       bookmark.title = data.title;
@@ -393,10 +410,20 @@ const handleSubmit = async (data) => {
   }
 };
 
+const refreshView = useDebounceFn(() => {
+  if (!scrollRef.value) return;
+  isOutdated = scrollRef.value.scrollRef.scrollTop > 0;
+  refresh({ withList: !isOutdated });
+}, 300, { maxWait: 2000 });
+
+const onScroll = (event) => {
+  if (!isOutdated || event.target.scrollTop > 0) return;
+  isOutdated = false;
+  refresh();
+};
+
 const handleRuntimeMessage = (message) => {
-  if (message.action === 'refresh') {
-    refreshMeta();
-  }
+  if (message.action === 'refresh') refreshView();
 };
 
 watch(
@@ -406,7 +433,6 @@ watch(
       selectedDate.value = null;
     }
     await load();
-    scrollRef.value?.scrollUp();
     if (bookmarksQuery.value.length === 0 && route.params.id) {
       router.replace({ path: '/bookmarks' });
     }
@@ -416,7 +442,7 @@ watch(
 
 watch(selectedDate, (date) => {
   if (date) {
-    const formatted = date.map((d) => d.toISOString().slice(0, 10));
+    const formatted = date.map(formatDay);
     bookmarksQuery.value = [
       ...bookmarksQuery.value.filter((f) => f.key !== 'dateAdded'),
       { key: 'dateAdded', value: formatted.join('~') },
@@ -435,16 +461,7 @@ watch(
 onMounted(async () => {
   browser.runtime.onMessage.addListener(handleRuntimeMessage);
   try {
-    loading.value = true;
-    const [sortColumn, sortDirection] = attributesSort.value.split(':');
-    const [result, totalResult, folders] = await Promise.all([
-      attributeStorage.search(attributesIncludes, sortColumn, sortDirection, attributesTerm.value, 0, PAGINATION_LIMIT),
-      bookmarkStorage.total(),
-      getFolderTree(),
-    ]);
-    attributesList.value = result;
-    bookmarksTotal.value = totalResult;
-    folderTree.value = folders;
+    await loadMeta();
     await load();
     searchRef.value.focus();
   } catch (error) {

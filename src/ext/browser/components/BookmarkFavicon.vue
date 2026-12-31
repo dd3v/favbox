@@ -3,24 +3,25 @@
     <img
       v-if="faviconUrl"
       v-show="loaded"
+      ref="image"
       :key="faviconUrl"
       class="size-full"
       :src="faviconUrl"
-      alt="favicon"
+      alt=""
       @load="loaded = true"
       @error="handleError"
     >
 
-    <PhGlobeSimpleLight
+    <PhGlobe
       v-if="!loaded"
-      class="size-4 text-black dark:text-white"
+      class="size-full text-gray-500"
     />
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import PhGlobeSimpleLight from '~icons/ph/globe-simple-light';
+import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import PhGlobe from '~icons/ph/globe-simple-bold';
 
 const props = defineProps({
   bookmark: {
@@ -44,6 +45,9 @@ const faviconUrl = computed(() => {
 
   return null;
 });
+
+const imageRef = useTemplateRef('image');
+onMounted(() => { loaded.value = Boolean(imageRef.value?.naturalWidth); });
 
 const handleError = () => {
   loaded.value = false;

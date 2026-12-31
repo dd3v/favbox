@@ -4,17 +4,22 @@
   </div>
 </template>
 <script setup>
-import { onMounted, onBeforeUnmount, useTemplateRef } from 'vue';
+import {
+  nextTick, onMounted, onBeforeUnmount, useTemplateRef,
+} from 'vue';
 
 const emit = defineEmits(['scroll:end']);
 const scrollRef = useTemplateRef('scroll');
 let lastScrollTop = 0;
 
 const scrollUp = () => {
-  scrollRef.value.scrollTo({
-    top: 0,
-    behavior: 'smooth',
-  });
+  scrollRef.value.scrollTop = 0;
+};
+
+const fill = async () => {
+  await nextTick();
+  const el = scrollRef.value;
+  if (el?.clientHeight && el.scrollHeight <= el.clientHeight) emit('scroll:end');
 };
 
 const throttle = (func, limit) => {
@@ -47,5 +52,5 @@ const throttledScroll = throttle(onScroll, 200);
 onMounted(() => scrollRef.value.addEventListener('scroll', throttledScroll));
 onBeforeUnmount(() => { scrollRef.value?.removeEventListener('scroll', throttledScroll); });
 
-defineExpose({ scrollRef, scrollUp });
+defineExpose({ scrollRef, scrollUp, fill });
 </script>

@@ -11,6 +11,7 @@ const SCALE_BY_SIZE = { sm: 0.9, md: 1, lg: 1.1 };
 
 const BASE_REM = {
   '--text-xs': 0.75,
+  '--text-ui': 0.8125,
   '--text-sm': 0.875,
   '--text-base': 1,
   '--text-lg': 1.125,

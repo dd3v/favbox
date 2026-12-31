@@ -7,7 +7,7 @@
     >
       <Dialog
         as="div"
-        class="relative z-10"
+        class="relative z-30"
         @close="close"
       >
         <TransitionChild
@@ -19,7 +19,7 @@
           leave-from="opacity-100"
           leave-to="opacity-0"
         >
-          <div class="fixed inset-0 bg-[rgba(255,_255,_255,_0.19)] backdrop-blur-[13px] backdrop-saturate-[200%]" />
+          <div class="fixed inset-0 bg-white/20 backdrop-blur-md backdrop-saturate-200" />
         </TransitionChild>
         <div class="fixed inset-0 overflow-y-auto">
           <div
@@ -35,7 +35,7 @@
               leave-to="opacity-0 scale-95"
             >
               <DialogPanel
-                class="w-full max-w-md overflow-hidden rounded-lg bg-white p-6 text-left align-middle shadow-xl transition-all dark:bg-black"
+                class="w-full max-w-md overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all dark:bg-black"
               >
                 <DialogTitle
                   as="h3"
@@ -48,6 +48,7 @@
                   <p class="py-1 text-sm text-black dark:text-white">
                     The app is scanning your bookmarks and gathering information about the pages to make everything run smoother and faster.
                     This process may take a little time depending on how many bookmarks you have, your network and device performance.
+                    You can close this window, the scanning will continue.
                   </p>
                   <p class="py-4 text-sm text-black dark:text-white">
                     Thank you for your patience!
@@ -72,7 +73,7 @@
       class="fixed bottom-4 right-4 z-50"
     >
       <button
-        class="relative size-16 cursor-pointer rounded-full bg-black from-pink-500 via-blue-500 to-green-500 font-mono text-xs text-white shadow-[0_0_0_4px_rgba(180,160,255,0.253)] transition-all duration-300 after:absolute after:inset-0 after:-z-10 after:rounded-full after:bg-gradient-to-r after:opacity-60 after:blur-md hover:shadow-[0_0_20px_rgba(180,160,255,0.5)] hover:after:opacity-100"
+        class="relative size-16 cursor-pointer rounded-full bg-black from-pink-500 via-blue-500 to-green-500 font-mono text-xs text-white ring-4 ring-violet-300/25 transition-all duration-300 after:absolute after:inset-0 after:-z-10 after:rounded-full after:bg-gradient-to-r after:opacity-60 after:blur-md hover:shadow-xl hover:shadow-violet-300/50 hover:ring-0 hover:after:opacity-100"
         type="button"
         aria-label="Sync progress"
         title="Sync progress"

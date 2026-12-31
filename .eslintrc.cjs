@@ -42,11 +42,11 @@ module.exports = {
     'no-await-in-loop': 'off',
     // Accessibility rules
     'vuejs-accessibility/alt-text': 'error',
-    'vuejs-accessibility/anchor-has-content': 'error',
+    'vuejs-accessibility/anchor-has-content': ['error', { accessibleChildren: ['BookmarkTitle'] }],
     'vuejs-accessibility/aria-props': 'error',
     'vuejs-accessibility/aria-unsupported-elements': 'error',
     'vuejs-accessibility/click-events-have-key-events': 'error',
-    'vuejs-accessibility/heading-has-content': 'error',
+    'vuejs-accessibility/heading-has-content': ['error', { accessibleChildren: ['BookmarkTitle'] }],
     'vuejs-accessibility/iframe-has-title': 'error',
     'vuejs-accessibility/interactive-supports-focus': 'error',
     'vuejs-accessibility/label-has-for': 'error',

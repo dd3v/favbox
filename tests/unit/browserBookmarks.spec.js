@@ -1,6 +1,7 @@
 import {
   getBookmarksCount,
   getBookmarksFromNode,
+  getFolderIds,
   getFolderTree,
   getFoldersMap,
   getBookmarksIterator,
@@ -269,6 +270,28 @@ describe('browserBookmarks', () => {
 
       const tree = await getFolderTree();
       expect(tree[0].children).toBeUndefined();
+    });
+  });
+
+  describe('getFolderIds', () => {
+    const tree = [
+      { id: '1', children: [{ id: '10', children: [{ id: '100' }, { id: '101' }] }, { id: '11' }] },
+      { id: '2' },
+    ];
+
+    it('should return the folder with all folders inside it', () => {
+      expect(getFolderIds(tree, '1')).toEqual(['1', '10', '100', '101', '11']);
+      expect(getFolderIds(tree, '10')).toEqual(['10', '100', '101']);
+    });
+
+    it('should return only the folder when it has nothing inside', () => {
+      expect(getFolderIds(tree, '101')).toEqual(['101']);
+      expect(getFolderIds(tree, '2')).toEqual(['2']);
+    });
+
+    it('should return the id as it is when there is no such folder', () => {
+      expect(getFolderIds(tree, '404')).toEqual(['404']);
+      expect(getFolderIds([], '1')).toEqual(['1']);
     });
   });
 

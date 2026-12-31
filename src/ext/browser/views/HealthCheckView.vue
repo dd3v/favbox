@@ -1,50 +1,45 @@
 <template>
   <AppInfiniteScroll
-    class="flex h-screen w-full flex-col overflow-y-auto bg-white dark:bg-black"
+    ref="scroll"
+    class="flex h-screen w-full flex-col overflow-y-auto overscroll-none scrollbar-gutter-stable"
     @scroll:end="() => loadMore(bookmarks.length)"
   >
-    <div
-      class="sticky top-0 z-10 flex w-full flex-col border-solid bg-white/70 p-4 backdrop-blur-sm dark:bg-black/50"
+    <PageHeader
+      title="Broken links"
+      :total="total"
     >
-      <div class="flex w-full items-center justify-between">
-        <span
-          class="text-xl font-extralight text-black dark:text-white"
+      <template #actions>
+        <AppButton
+          v-if="scanning"
+          variant="gray"
+          @click="stop"
         >
-          Total: <NumberFlow :value="total" />
-        </span>
-        <div class="flex gap-x-3">
-          <AppButton
-            v-if="scanning"
-            variant="gray"
-            @click="stop"
-          >
-            Stop
-          </AppButton>
-          <AppButton
-            v-else
-            @click="scan"
-          >
-            Scan bookmarks
-          </AppButton>
-        </div>
-      </div>
+          Stop
+        </AppButton>
+        <AppButton
+          v-else
+          @click="scan"
+        >
+          Scan bookmarks
+        </AppButton>
+      </template>
       <AppProgress
         v-if="scanning"
         :progress="progress"
-        class="mt-3 w-full"
+        class="mt-2 px-2"
       />
-    </div>
+    </PageHeader>
     <div
       v-if="loading || bookmarks.length === 0"
       class="flex flex-1 flex-col items-center justify-center p-5"
     >
       <AppSpinner v-if="loading" />
-      <div
+      <AppEmpty
         v-else
-        class="text-2xl font-thin text-black dark:text-white"
-      >
-        ✅ Looks like there are no broken bookmarks in your browser.
-      </div>
+        :icon="PhLinkBreak"
+        title="No broken links"
+        description="Scan your bookmarks from time to time: pages move and disappear."
+      />
     </div>
     <TransitionGroup
       v-show="bookmarks.length > 0"
@@ -56,7 +51,7 @@
       leave-to-class="opacity-0"
       move-class="transition-transform duration-200 ease-out"
       tag="div"
-      class="flex flex-col gap-y-3 p-4"
+      class="grid w-full grid-cols-1 gap-x-5 gap-y-0.5 px-4 xl:grid-cols-2 3xl:grid-cols-3 pb-24"
     >
       <HealthCheckCard
         v-for="bookmark in bookmarks"
@@ -67,7 +62,6 @@
     </TransitionGroup>
     <AppConfirmation
       ref="confirmation"
-      show-remember
     >
       <template #title>
         Delete bookmark
@@ -88,23 +82,26 @@
 
 <script setup>
 import { ref, onMounted, useTemplateRef, onActivated } from 'vue';
-import NumberFlow from '@number-flow/vue';
+import { useDebounceFn } from '@vueuse/core';
 import { notify } from 'notiwind';
 import BookmarkStorage from '@/storage/bookmark';
 import AppConfirmation from '@/components/app/AppConfirmation.vue';
 import AppInfiniteScroll from '@/components/app/AppInfiniteScroll.vue';
+import PageHeader from '@/ext/browser/components/PageHeader.vue';
 import HealthCheckCard from '@/ext/browser/components/card/HealthCheckCard.vue';
 import { HTTP_STATUS } from '@/constants/httpStatus';
 import { PAGINATION_LIMIT, NOTIFICATION_DURATION } from '@/constants/app';
 import { fetchUrl, fetchHead } from '@/services/httpClient';
+import AppEmpty from '@/components/app/AppEmpty.vue';
 import AppButton from '@/components/app/AppButton.vue';
 import AppProgress from '@/components/app/AppProgress.vue';
 import AppSpinner from '@/components/app/AppSpinner.vue';
-import { skipDeleteConfirmation } from '@/composables/useAppSettings';
+import PhLinkBreak from '~icons/ph/link-break';
 
 const bookmarkStorage = new BookmarkStorage();
 const bookmarks = ref([]);
 const confirmationRef = useTemplateRef('confirmation');
+const scrollRef = useTemplateRef('scroll');
 const total = ref(0);
 const loading = ref(true);
 const scanning = ref(false);
@@ -120,6 +117,10 @@ const httpStatuses = [
   HTTP_STATUS.GONE,
   HTTP_STATUS.REQUEST_TIMEOUT,
 ];
+
+const fillWindow = () => {
+  if (bookmarks.value.length >= PAGINATION_LIMIT) scrollRef.value?.fill();
+};
 
 const scan = async () => {
   scanning.value = true;
@@ -147,16 +148,16 @@ const scan = async () => {
         if (httpStatus === HTTP_STATUS.NOT_FOUND) {
           httpStatus = (await fetchUrl(bookmark.url, 15000)).httpStatus;
         }
-        return httpStatus >= HTTP_STATUS.BAD_REQUEST
+        return httpStatus >= HTTP_STATUS.BAD_REQUEST || bookmark.httpStatus >= HTTP_STATUS.BAD_REQUEST
           ? { httpStatus, id: bookmark.id }
           : null;
       }),
     );
 
-    const broken = results.filter(Boolean);
-    if (broken.length) {
+    const checked = results.filter(Boolean);
+    if (checked.length) {
       await Promise.all(
-        broken.map((r) => bookmarkStorage.updateHttpStatusById(r.id, r.httpStatus)),
+        checked.map((r) => bookmarkStorage.updateHttpStatusById(r.id, r.httpStatus)),
       );
       total.value = await bookmarkStorage.getTotalByHttpStatus(httpStatuses);
       bookmarks.value = await bookmarkStorage.findByHttpStatus(httpStatuses, 0, PAGINATION_LIMIT);
@@ -169,6 +170,7 @@ const scan = async () => {
     progress.value = 100;
   }
   scanning.value = false;
+  fillWindow();
 };
 
 const stop = () => {
@@ -185,6 +187,7 @@ const load = async () => {
     console.error(e);
   } finally {
     loading.value = false;
+    fillWindow();
   }
 };
 
@@ -194,7 +197,10 @@ const loadMore = async (skip) => {
   loadingMore = true;
   try {
     const more = await bookmarkStorage.findByHttpStatus(httpStatuses, skip, PAGINATION_LIMIT);
-    bookmarks.value.push(...more);
+    if (more.length) {
+      bookmarks.value.push(...more);
+      fillWindow();
+    }
   } catch (e) {
     console.error(e);
   } finally {
@@ -202,37 +208,21 @@ const loadMore = async (skip) => {
   }
 };
 
+const refill = useDebounceFn(() => {
+  if (bookmarks.value.length < Math.min(PAGINATION_LIMIT, total.value)) loadMore(bookmarks.value.length);
+}, 1000);
+
 const onDelete = async (bookmark) => {
-  if (!skipDeleteConfirmation.value) {
-    if (await confirmationRef.value.request() === false) {
-      return;
-    }
-    if (confirmationRef.value.remember) {
-      skipDeleteConfirmation.value = true;
-    }
-  }
-  let removed = false;
+  if (!await confirmationRef.value.request()) return;
   try {
-    const id = String(bookmark.id);
-    await browser.bookmarks.remove(id);
+    await browser.bookmarks.remove(String(bookmark.id));
     bookmarks.value = bookmarks.value.filter((b) => b.id !== bookmark.id);
-    removed = true;
     total.value -= 1;
+    refill();
     notify({ group: 'default', text: 'Bookmark successfully removed!' }, NOTIFICATION_DURATION);
   } catch (e) {
     console.error(e);
     notify({ group: 'error', text: 'Failed to remove bookmark. Please try again.' }, NOTIFICATION_DURATION);
-  }
-
-  if (!removed) return;
-
-  try {
-    if (bookmarks.value.length < PAGINATION_LIMIT) {
-      const more = await bookmarkStorage.findByHttpStatus(httpStatuses, bookmarks.value.length, 1);
-      if (more.length) bookmarks.value.push(...more);
-    }
-  } catch (e) {
-    console.error(e);
   }
 };
 
@@ -244,6 +234,7 @@ onActivated(async () => {
   try {
     total.value = await bookmarkStorage.getTotalByHttpStatus(httpStatuses);
     bookmarks.value = await bookmarkStorage.findByHttpStatus(httpStatuses, 0, Math.max(PAGINATION_LIMIT, bookmarks.value.length));
+    fillWindow();
   } finally {
     activating = false;
   }

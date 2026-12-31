@@ -1,47 +1,46 @@
 <template>
-  <div class="group relative w-full rounded-md border border-solid bg-white shadow-xs transition-all duration-200 ease-in-out hover:bg-gray-50 hover:shadow-sm dark:border-neutral-900 dark:bg-neutral-950 dark:hover:bg-neutral-900">
-    <div class="flex items-center justify-between w-full p-3 text-gray-900 dark:text-neutral-100">
-      <div class="flex items-center gap-x-3 min-w-0 flex-1">
-        <AppBadge
-          v-tooltip.bottom-start="{ content: STATUS_MESSAGE.get(bookmark.httpStatus) ?? 'Unknown Status' }"
-          :color="bookmark.httpStatus === HTTP_STATUS.UNKNOWN_ERROR ? 'yellow' : 'red'"
-        >
-          {{ bookmark.httpStatus }}
-        </AppBadge>
-        <BookmarkFavicon
-          :bookmark="bookmark"
-          class="size-4 fill-gray-700 dark:fill-gray-100"
-        />
-        <div class="min-w-0">
-          <a
-            :href="bookmark.url"
-            target="_blank"
-            class="focus-visible:ring-2 focus-visible:ring-blue-500 rounded text-sm text-black dark:text-white no-underline hover:no-underline"
-          >
-            {{ bookmark.title }}
-          </a>
-          <p class="text-xs dark:text-neutral-500">
-            {{ bookmark.domain }}
-          </p>
-        </div>
-      </div>
-      <button
-        v-tooltip.bottom-start="{ content: 'Delete'}"
-        class="ml-2 p-1 rounded transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30"
-        aria-label="Delete bookmark"
-        @click="$emit('onDelete', bookmark)"
+  <div class="relative flex items-center gap-x-3 rounded-2xl p-2 pr-3 transition-colors hover:bg-gray-100 dark:hover:bg-neutral-900">
+    <BookmarkThumb :bookmark="bookmark" />
+    <div class="min-w-0 flex-1">
+      <h2
+        dir="auto"
+        class="truncate text-left text-sm font-medium text-black dark:text-white"
       >
-        <CarbonTrashCan class="size-4" />
-      </button>
+        <a
+          :href="bookmark.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded focus:outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-gray-900 dark:focus-visible:after:ring-white"
+        ><BookmarkTitle :bookmark="bookmark" /></a>
+      </h2>
+      <p
+        class="mt-0.5 truncate text-xs text-gray-500 dark:text-neutral-400"
+        :title="bookmark.url"
+      >
+        {{ bookmark.url }}
+      </p>
     </div>
+    <p class="max-w-1/3 shrink-0 truncate text-xs text-gray-500 dark:text-neutral-400">
+      <span class="mr-1 font-medium text-red-600 dark:text-red-400">{{ bookmark.httpStatus }}</span>
+      {{ STATUS_MESSAGE.get(bookmark.httpStatus) ?? 'Unknown status' }}
+    </p>
+    <CardAction
+      quiet
+      danger
+      class="relative"
+      :icon="PhTrashSimple"
+      label="Delete"
+      @click="$emit('onDelete', bookmark)"
+    />
   </div>
 </template>
 
 <script setup>
-import BookmarkFavicon from '@/ext/browser/components/BookmarkFavicon.vue';
-import AppBadge from '@/components/app/AppBadge.vue';
-import { STATUS_MESSAGE, HTTP_STATUS } from '@/constants/httpStatus';
-import CarbonTrashCan from '~icons/carbon/trash-can';
+import BookmarkThumb from '@/ext/browser/components/BookmarkThumb.vue';
+import CardAction from '@/ext/browser/components/card/CardAction.vue';
+import BookmarkTitle from '@/ext/browser/components/card/BookmarkTitle.vue';
+import { STATUS_MESSAGE } from '@/constants/httpStatus';
+import PhTrashSimple from '~icons/ph/trash-simple';
 
 defineProps({
   bookmark: {
@@ -49,5 +48,5 @@ defineProps({
     required: true,
   },
 });
-
+defineEmits(['onDelete']);
 </script>

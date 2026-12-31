@@ -1,10 +1,12 @@
 <template>
   <div class="relative">
     <button
-      class=" text-gray-700  dark:border-neutral-800  dark:text-white"
+      type="button"
+      aria-label="Settings"
+      class="flex size-8 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-gray-100 hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:ring-white"
       @click="isOpen = true"
     >
-      <IconoirSettings class="size-4 text-soft-900 hover:text-black dark:text-white dark:hover:text-white" />
+      <PhGearSix class="size-4.5" />
     </button>
 
     <TransitionRoot
@@ -12,7 +14,7 @@
       :show="isOpen"
     >
       <Dialog
-        class="relative z-10"
+        class="relative z-30"
         @close="isOpen = false"
       >
         <TransitionChild
@@ -24,7 +26,7 @@
           leave-from="opacity-100"
           leave-to="opacity-0"
         >
-          <div class="fixed inset-0 bg-gray-500/75 transition-opacity dark:bg-black/75" />
+          <div class="fixed inset-0 bg-gray-900/35 transition-opacity dark:bg-black/65" />
         </TransitionChild>
         <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
           <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
@@ -37,7 +39,7 @@
               leave-from="opacity-100 translate-y-0 sm:scale-100"
               leave-to="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             >
-              <DialogPanel class="relative overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all dark:bg-black sm:my-8 sm:w-full sm:max-w-sm">
+              <DialogPanel class="relative overflow-hidden rounded-2xl bg-white text-left shadow-xl ring-1 ring-black/5 transition-all dark:bg-black dark:ring-white/10 sm:my-8 sm:w-full sm:max-w-sm">
                 <div class="px-4 pb-5 pt-5 sm:p-6">
                   <DialogTitle
                     as="h3"
@@ -47,79 +49,44 @@
                   </DialogTitle>
 
                   <div class="mt-5 flex flex-col gap-5">
-                    <RadioGroup v-model="mode">
+                    <RadioGroup
+                      v-for="setting in SETTINGS"
+                      :key="setting.label"
+                      :model-value="setting.model.value"
+                      @update:model-value="setting.model.value = $event"
+                    >
                       <RadioGroupLabel class="text-xs font-medium text-gray-500 dark:text-neutral-400">
-                        Theme
+                        {{ setting.label }}
                       </RadioGroupLabel>
-                      <div class="mt-2 flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-neutral-900">
-                        <RadioGroupOption
-                          v-for="option in themeOptions"
-                          v-slot="{ checked }"
-                          :key="option.value"
-                          :value="option.value"
-                          class="flex-1"
-                        >
-                          <div
-                            class="flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-1.5 text-xs transition-colors"
-                            :class="checked
-                              ? 'bg-white text-black shadow-sm dark:bg-neutral-700 dark:text-white'
-                              : 'text-gray-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'"
+                      <div class="mt-2 rounded-xl bg-gray-100 p-1 dark:bg-neutral-900">
+                        <div class="relative flex">
+                          <span
+                            class="absolute inset-y-0 left-0 rounded-lg bg-white shadow-sm transition-transform! duration-300 ease-out motion-reduce:transition-none! dark:bg-neutral-700/70"
+                            :style="getPillStyle(setting)"
+                          />
+                          <RadioGroupOption
+                            v-for="option in setting.options"
+                            v-slot="{ checked }"
+                            :key="option.value"
+                            :value="option.value"
+                            class="relative flex-1 rounded-lg focus:outline-none focus-visible:ring-gray-900 in-data-headlessui-focus-visible:focus-visible:ring-2 dark:focus-visible:ring-white"
                           >
-                            <component
-                              :is="option.icon"
-                              class="size-3.5"
-                            />
-                            {{ option.label }}
-                          </div>
-                        </RadioGroupOption>
-                      </div>
-                    </RadioGroup>
-
-                    <RadioGroup v-model="fontSize">
-                      <RadioGroupLabel class="text-xs font-medium text-gray-500 dark:text-neutral-400">
-                        Font size
-                      </RadioGroupLabel>
-                      <div class="mt-2 flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-neutral-900">
-                        <RadioGroupOption
-                          v-for="option in FONT_SIZES"
-                          v-slot="{ checked }"
-                          :key="option.value"
-                          :value="option.value"
-                          class="flex-1"
-                        >
-                          <div
-                            class="cursor-pointer rounded-md py-1.5 text-center text-xs transition-colors"
-                            :class="checked
-                              ? 'bg-white text-black shadow-sm dark:bg-neutral-700 dark:text-white'
-                              : 'text-gray-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'"
-                          >
-                            {{ option.label }}
-                          </div>
-                        </RadioGroupOption>
-                      </div>
-                    </RadioGroup>
-
-                    <RadioGroup v-model="deleteConfirmationChoice">
-                      <RadioGroupLabel class="text-xs font-medium text-gray-500 dark:text-neutral-400">
-                        Delete bookmark confirmation
-                      </RadioGroupLabel>
-                      <div class="mt-2 flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-neutral-900">
-                        <RadioGroupOption
-                          v-for="option in deleteConfirmationOptions"
-                          v-slot="{ checked }"
-                          :key="option.value"
-                          :value="option.value"
-                          class="flex-1"
-                        >
-                          <div
-                            class="cursor-pointer rounded-md py-1.5 text-center text-xs transition-colors"
-                            :class="checked
-                              ? 'bg-white text-black shadow-sm dark:bg-neutral-700 dark:text-white'
-                              : 'text-gray-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'"
-                          >
-                            {{ option.label }}
-                          </div>
-                        </RadioGroupOption>
+                            <div
+                              class="flex cursor-pointer items-center justify-center gap-1.5 py-1.5 text-xs transition-colors duration-300"
+                              :class="checked
+                                ? 'text-black dark:text-white'
+                                : 'text-gray-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'"
+                            >
+                              <component
+                                :is="option.icon"
+                                v-if="option.icon"
+                                class="size-3.5"
+                                aria-hidden="true"
+                              />
+                              {{ option.label }}
+                            </div>
+                          </RadioGroupOption>
+                        </div>
                       </div>
                     </RadioGroup>
                   </div>
@@ -139,12 +106,12 @@ import {
   RadioGroup, RadioGroupOption, RadioGroupLabel,
 } from '@headlessui/vue';
 import {
-  FONT_SIZES, fontSize, skipDeleteConfirmation, mode,
+  FONT_SIZES, fontSize, mode, skipDeleteConfirmation,
 } from '@/composables/useAppSettings';
-import IconoirSettings from '~icons/iconoir/settings?width=24px&height=24px';
-import IconoirHalfMoon from '~icons/iconoir/half-moon?width=24px&height=24px';
-import IconoirSunLight from '~icons/iconoir/sun-light?width=24px&height=24px';
-import IconoirComputer from '~icons/iconoir/computer?width=24px&height=24px';
+import PhGearSix from '~icons/ph/gear-six';
+import PhMonitor from '~icons/ph/monitor';
+import PhMoon from '~icons/ph/moon';
+import PhSun from '~icons/ph/sun';
 
 const isOpen = ref(false);
 
@@ -153,14 +120,29 @@ const deleteConfirmationChoice = computed({
   set: (value) => { skipDeleteConfirmation.value = value === 'skip'; },
 });
 
-const themeOptions = [
-  { value: 'light', label: 'Light', icon: IconoirSunLight },
-  { value: 'dark', label: 'Dark', icon: IconoirHalfMoon },
-  { value: 'auto', label: 'System', icon: IconoirComputer },
+const SETTINGS = [
+  {
+    label: 'Theme',
+    model: mode,
+    options: [
+      { value: 'light', label: 'Light', icon: PhSun },
+      { value: 'dark', label: 'Dark', icon: PhMoon },
+      { value: 'auto', label: 'System', icon: PhMonitor },
+    ],
+  },
+  { label: 'Font size', model: fontSize, options: FONT_SIZES },
+  {
+    label: 'Delete bookmark confirmation',
+    model: deleteConfirmationChoice,
+    options: [
+      { value: 'ask', label: 'Ask' },
+      { value: 'skip', label: "Don't ask" },
+    ],
+  },
 ];
 
-const deleteConfirmationOptions = [
-  { value: 'ask', label: 'Ask' },
-  { value: 'skip', label: "Don't ask" },
-];
+const getPillStyle = ({ model, options }) => {
+  const index = options.findIndex(({ value }) => value === model.value);
+  return { width: `${100 / options.length}%`, transform: `translateX(${index * 100}%)` };
+};
 </script>
